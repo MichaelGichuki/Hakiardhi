@@ -254,7 +254,7 @@ export class CommandCenterService {
         county: value.county,
         ownerName: value.ownershipRecords?.landOwner.name,
         parcelNumber: value.parcelNumber,
-        size: value.landParcel.size
+        size: value.ownershipRecords.landParcel.size
       };
     });
 

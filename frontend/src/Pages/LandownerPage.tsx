@@ -6,8 +6,10 @@ import { Stat } from "../Components/Stat";
 import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
 import { useEffect, useState } from "react";
-import type { LandOwnerDash } from "../types/parcels.type";
+import type { LandlorAprovalDto, LandOwnerDash } from "../types/parcels.type";
 import { commandService } from "../service/commonService";
+import { parcelRecords } from "../service/parcels";
+import { formatDate } from "../app/utils";
 
 export function LandownerPage({
   decision,
@@ -36,8 +38,13 @@ export function LandownerPage({
     }
   }
 
-  const handleApproval = async () => {
-    
+  const handleApproval = async (data: LandlorAprovalDto) => {
+    try {
+      await parcelRecords.landownerAprove(data);
+      await handlerFetch();
+    } catch (e) {
+      console.log(e);
+    }
   }
 
   useEffect(() => {
@@ -121,19 +128,19 @@ export function LandownerPage({
             <div className="record-grid">
               <div>
                 <span>Parcel</span>
-                <b>KJD/LOI/4581</b>
+                <b>{value.parcelNumber}</b>
               </div>
               <div>
                 <span>Proposed buyer</span>
-                <b>Peter Mwangi Njoroge</b>
+                <b>{value.ProposedBy}</b>
               </div>
               <div>
                 <span>Transaction</span>
-                <b>Sale / Transfer</b>
+                <b>{value.transactionType}</b>
               </div>
               <div>
                 <span>Application date</span>
-                <b>02 Nov 2026</b>
+                <b>{formatDate(value.applicationDate)}</b>
               </div>
             </div>
             <p className="muted">
@@ -150,13 +157,27 @@ export function LandownerPage({
               <div className="button-row">
                 <button
                   className="btn primary"
-                  onClick={() => setDecision("approved")}
+                  onClick={() => {
+                    handleApproval({
+                      rejected: false,
+                      requestId: value.requestId,
+                      transferId: value.requestId
+                    })
+                    setDecision("approved")
+                  }}
                 >
                   <Check size={15} /> Confirm transfer
                 </button>
                 <button
                   className="btn danger"
-                  onClick={() => setDecision("rejected")}
+                  onClick={() => {
+                    handleApproval({
+                      rejected: true,
+                      requestId: value.requestId,
+                      transferId: value.requestId
+                    })
+                    setDecision("rejected")
+                  }}
                 >
                   <X size={15} /> Reject transfer
                 </button>

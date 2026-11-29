@@ -10,14 +10,14 @@ export function UssdPage() {
   const [decision, setDecision] = useState<"confirm" | "reject" | null>(null);
   const [pin, setPin] = useState("");
   const screens = [
-    "Safaricom  10:42\\n--------------------\\nHAKIARDHI\\nLand Registry Service\\n\\nWelcome, Mary Wanjiku.\\n\\n1. My Properties\\n2. Transfer Requests\\n3. Verify Title\\n\\nSelect option:",
-    "MY PROPERTIES\\n--------------------\\n1. KJD/LOI/4581\\n   0.045 Ha\\n2. KJD/LOI/4590\\n   0.080 Ha\\n\\n0. Back",
-    "TRANSFER REQUESTS\\n--------------------\\n1. TR-2026-0841\\nParcel: KJD/LOI/4581\\nBuyer: Peter Mwangi\\nType: Sale\\n\\n0. Back",
-    "TRANSFER DETAILS\\n--------------------\\nParcel: KJD/LOI/4581\\nBuyer: Peter Mwangi\\n\\n1. Confirm transfer\\n2. Reject transfer\\n0. Back",
-    "ENTER SECURITY PIN\\n--------------------\\nEnter your 4-digit PIN:\\n\\nUse keypad below.",
-    "CONSENT RECORDED\\n--------------------\\nYour decision has been recorded.\\n\\nReference: TR-2026-0841\\n\\nThank you.\\n\\n0. Main menu",
-    "TRANSFER REJECTED\\n--------------------\\nYour rejection has been recorded.\\n\\nReference: TR-2026-0841\\n\\nThank you.\\n\\n0. Main menu",
-    "VERIFY TITLE\\n--------------------\\nKJD/LOI/4581\\nStatus: Registered\\n\\n0. Back",
+    "Safaricom  10:42\n--------------------\nHAKIARDHI\nLand Registry Service\n\nWelcome, Mary Wanjiku.\n\n1. My Properties\n2. Transfer Requests\n3. Verify Title\n\nSelect option:",
+    "MY PROPERTIES\n--------------------\n1. KJD/LOI/4581\n   0.045 Ha\n2. KJD/LOI/4590\n   0.080 Ha\n\n0. Back",
+    "TRANSFER REQUESTS\n--------------------\n1. TR-2026-0841\nParcel: KJD/LOI/4581\nBuyer: Peter Mwangi\nType: Sale\n\n0. Back",
+    "TRANSFER DETAILS\n--------------------\nParcel: KJD/LOI/4581\nBuyer: Peter Mwangi\n\n1. Confirm transfer\n2. Reject transfer\n0. Back",
+    "ENTER SECURITY PIN\n--------------------\nEnter your 4-digit PIN:\n\nUse keypad below.",
+    "CONSENT RECORDED\n--------------------\nYour decision has been recorded.\n\nReference: TR-2026-0841\n\nThank you.\n\n0. Main menu",
+    "TRANSFER REJECTED\n--------------------\nYour rejection has been recorded.\n\nReference: TR-2026-0841\n\nThank you.\n\n0. Main menu",
+    "VERIFY TITLE\n--------------------\nKJD/LOI/4581\nStatus: Registered\n\n0. Back",
   ];
   const keyPress = (key: string) => {
     if (screen === 0)
@@ -61,7 +61,7 @@ export function UssdPage() {
           <div className="phone">
             <div className="phone-brand">HAKIARDHI MOBILE SERVICE</div>
             <div className="phone-screen">
-              {screens[screen].replace("\\n", "\n")}
+              {screens[screen].replace("\n", "\n")}
               {screen === 4 ? `\n\nPIN: ${"•".repeat(pin.length)}` : ""}
             </div>
             <div className="keypad">

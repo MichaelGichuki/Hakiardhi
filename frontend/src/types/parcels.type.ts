@@ -111,3 +111,9 @@ export type AuditDash = {
   networkPeers: number;
   integrityIssues: number;
 }
+
+export type LandlorAprovalDto = {
+  transferId: string;
+  requestId: string;
+  rejected: boolean;
+}

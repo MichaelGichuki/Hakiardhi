@@ -1,6 +1,8 @@
 import api from "../api/axios";
 import type {
   InitiatedTransferResult,
+  LandlorAprovalDto,
+  LandOwnerDash,
   ParcelDetailsDto,
   parcelDto,
   Uploadresponse,
@@ -26,5 +28,11 @@ export const parcelRecords = {
   initiateTransferPage: (data: InitiatedTransferResult) =>
     api.post(`/parcelRecords/trasfer`, data),
   checkTamper: (id: string) =>
-    api.get<ValidateTamper>(`/parcelRecords/check-tamper/${encodeURIComponent(id)}`),
+    api.get<ValidateTamper>(
+      `/parcelRecords/check-tamper/${encodeURIComponent(id)}`,
+    ),
+  landownerAprove: (data: LandlorAprovalDto) =>
+    api.put("/parcelRecords/landowner-approval", {
+      data,
+    }),
 };
