@@ -647,6 +647,248 @@ export class ParcelRecordsService {
     return r;
   }
 
+  async LandSearch (rawParcel: string){
+  try {
+
+    if (rawParcel == "") {
+      throw new BadRequestException()
+    }
+
+    const parcel = await this.prisma.landParcels.findFirst({
+      where:{ parcelNumber: { equals: rawParcel, mode: 'insensitive' } },
+      include: {
+        parcelOrigin: {
+          select: {
+            id: true,
+            parcelNumber: true,
+            Size: true,
+            county: true,
+          },
+        },
+        ownershipRecords: {
+          include: {
+            landOwner: {
+              select: {
+                id: true,
+                name: true,
+                registration: true,
+                phoneNumber: true,
+              },
+            },
+            updateBy: {
+              select: {
+                id: true,
+                name: true,
+                role: true,
+              },
+            },
+          },
+        },
+        inspectionLogs: {
+          orderBy: { checkedAt: 'desc' },
+          take: 1,
+        },
+        transactionHistories: {
+          orderBy: { createdAt: 'desc' },
+          take: 5,
+          include: {
+            landOwner: { select: { name: true, registration: true } },
+            buyer: { select: { name: true, registration: true } },
+          },
+        },
+      },
+    })
+
+    if (!parcel) {
+      throw new NotFoundException('No parcel record found matching the search criteria.')
+    }
+
+    const latestInspection = parcel.inspectionLogs[0] ?? null
+    const ownership = parcel.ownershipRecords
+
+    return {
+      reportType: 'LAND_SEARCH_REPORT',
+      generatedAt: new Date().toISOString(),
+      parcel: {
+        id: parcel.id,
+        parcelNumber: parcel.parcelNumber,
+        size: parcel.Size,
+        county: parcel.county,
+        tenure: parcel.tenure,
+        coordinates: {
+          lat: parcel.lat,
+          lng: parcel.log,
+        },
+        isActive: parcel.isActive,
+        originParcel: parcel.parcelOrigin
+          ? {
+              id: parcel.parcelOrigin.id,
+              parcelNumber: parcel.parcelOrigin.parcelNumber,
+              size: parcel.parcelOrigin.Size,
+              county: parcel.parcelOrigin.county,
+            }
+          : null,
+      },
+      ownership: ownership
+        ? {
+            titleNumber: ownership.titleNumber,
+            titleVersionNumber: ownership.titleVersionNumber,
+            registeredAt: ownership.registeredAt,
+            ledgerReference: ownership.legerRefernce,
+            blockchainRecord: ownership.blockchainRecord,
+            sha256: ownership.sha256,
+            owner: ownership.landOwner,
+            lastUpdatedBy: ownership.updateBy,
+          }
+        : null,
+      integrity: latestInspection
+        ? {
+            verdict: latestInspection.verdict,
+            checkedAt: latestInspection.checkedAt,
+            changedFields: latestInspection.changedFeilds,
+            digest: latestInspection.digest,
+          }
+        : null,
+      recentTransactions: parcel.transactionHistories.map(tx => ({
+        id: tx.id,
+        reference: tx.refrerence,
+        transactionType: tx.transactionType,
+        stage: tx.stage,
+        action: tx.action,
+        cost: tx.cost,
+        fromOwner: tx.landOwner.name,
+        toBuyer: tx.buyer.name,
+        createdAt: tx.createdAt,
+      })),
+    }
+  } catch (err) {
+    console.error('Error generating land search report:', err)
+    throw new BadRequestException('Failed to generate land search report.');
+  }
+}
+
+async TrasferHistory (rawParcel: string){
+  try {
+    // const rawRef = typeof req.query.reference === 'string' ? req.query.reference.trim() : ''
+    // const rawParcel = typeof req.query.parcelNumber === 'string' ? req.query.parcelNumber.trim().toUpperCase() : ''
+
+    if (rawParcel = "") {
+      throw new BadRequestException('Provide either reference or parcelNumber query parameter.')
+    }
+
+    const transfer = await this.prisma.transactionHistory.findFirst({
+      where: { landparcel: { parcelNumber: { equals: rawParcel, mode: 'insensitive' } } },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        landparcel: {
+          include: {
+            ownershipRecords: {
+              select: {
+                titleNumber: true,
+                titleVersionNumber: true,
+                sha256: true,
+                legerRefernce: true,
+              },
+            },
+          },
+        },
+        landOwner: {
+          select: {
+            id: true,
+            name: true,
+            registration: true,
+            phoneNumber: true,
+          },
+        },
+        buyer: {
+          select: {
+            id: true,
+            name: true,
+            registration: true,
+            phoneNumber: true,
+          },
+        },
+        actor: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+          },
+        },
+        transferDocuments: {
+          where: { isDeleted: false },
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            documentType: true,
+            fileName: true,
+            documentHash: true,
+            createdAt: true,
+          },
+        },
+        requestLogs: {
+          orderBy: { createdAt: 'desc' },
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                role: true,
+              },
+            },
+          },
+        },
+      },
+    })
+
+    if (!transfer) {
+      throw new BadRequestException('No transfer record found for the given reference or parcel.')
+    }
+
+    return {
+      reportType: 'TRANSFER_REPORT',
+      generatedAt: new Date().toISOString(),
+      transfer: {
+        id: transfer.id,
+        reference: transfer.refrerence,
+        transactionType: transfer.transactionType,
+        stage: transfer.stage,
+        action: transfer.action,
+        cost: transfer.cost,
+        createdAt: transfer.createdAt,
+        updatedAt: transfer.updateAt,
+      },
+      parcel: {
+        id: transfer.landparcel.id,
+        parcelNumber: transfer.landparcel.parcelNumber,
+        size: transfer.landparcel.Size,
+        county: transfer.landparcel.county,
+        tenure: transfer.landparcel.tenure,
+        isActive: transfer.landparcel.isActive,
+        title: transfer.landparcel.ownershipRecords,
+      },
+      parties: {
+        transferor: transfer.landOwner,
+        transferee: transfer.buyer,
+        initiatedBy: transfer.actor,
+      },
+      documents: transfer.transferDocuments,
+      consentAndRequests: transfer.requestLogs.map(log => ({
+        id: log.id,
+        requestId: log.requestId,
+        status: log.status, // true = approved, false = rejected, null = pending
+        requestedBy: log.user,
+        createdAt: log.createdAt,
+        updatedAt: log.updateat,
+      })),
+    }
+  } catch (err) {
+    console.error('Error generating transfer report:', err)
+    throw new BadRequestException('Failed to generate transfer report.')
+  }
+}
+
   sha256(value: string): string {
     return createHash('sha256').update(value, 'utf8').digest('hex');
   }

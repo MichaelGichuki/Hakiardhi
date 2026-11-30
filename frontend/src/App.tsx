@@ -13,6 +13,7 @@ import { RouterProvider } from "react-router/dom";
 import PageStructure from "./Components/PageStructure";
 import { Dashboard } from "./Pages/Dashboard";
 import ParcelTransfer from "./Pages/ParcelTransfer";
+import LandSearchReportPage from "./Pages/Report";
 
 
 function App() {
@@ -58,6 +59,14 @@ function App() {
       element: (
         <PageStructure>
           <Dashboard />
+        </PageStructure>
+      ),
+    }, 
+    {
+      path: "/land-search-report",
+      element: (
+        <PageStructure>
+          <LandSearchReportPage />
         </PageStructure>
       ),
     },

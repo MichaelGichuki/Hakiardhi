@@ -3,9 +3,11 @@ import type {
   InitiatedTransferResult,
   LandlorAprovalDto,
   LandOwnerDash,
+  LandSearchReportResponse,
   ParcelDetailsDto,
   parcelDto,
   Request,
+  TransferReportResponse,
   Uploadresponse,
   ValidateTamper,
 } from "../types/parcels.type";
@@ -42,4 +44,8 @@ export const parcelRecords = {
     }),
   transferRequest: () =>
     api.get<Request[]>("/parcelRecords/request"),
+  getSeatch: (id: string) =>
+    api.get<LandSearchReportResponse>(`/parcelRecords/search-land-report/${encodeURIComponent(id)}`),
+  getTransferReport: (id: string) =>
+    api.get<TransferReportResponse>(`/parcelRecords/transfer-report/${encodeURIComponent(id)}`),
 };

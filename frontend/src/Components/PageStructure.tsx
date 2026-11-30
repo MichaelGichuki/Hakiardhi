@@ -62,6 +62,7 @@ export default function PageStructure({
           icon: FileText,
         },
         { id: "ussd" as Page, label: "USSD Simulator", icon: Smartphone },
+        { id: "land-search-report" as Page, label: "Land Search Report", icon: ScrollText },
       ],
     },
     {

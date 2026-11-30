@@ -118,3 +118,130 @@ export type LandlorAprovalDto = {
   requestId: string;
   rejected: boolean;
 }
+
+export interface LandSearchReportResponse {
+  reportType: 'LAND_SEARCH_REPORT'
+  generatedAt: string
+  parcel: {
+    id: string
+    parcelNumber: string
+    size: number
+    county: string
+    tenure: string
+    coordinates: {
+      lat: number
+      lng: number
+    }
+    isActive: boolean
+    originParcel: {
+      id: string
+      parcelNumber: string
+      size: number
+      county: string
+    } | null
+  }
+  ownership: {
+    titleNumber: string
+    titleVersionNumber: number
+    registeredAt: string
+    ledgerReference: string
+    blockchainRecord: string
+    sha256: string
+    owner: {
+      id: string
+      name: string
+      registration: string
+      phoneNumber: string
+    }
+    lastUpdatedBy: {
+      id: string
+      name: string | null
+      role: string
+    } | null
+  } | null
+  integrity: {
+    verdict: string
+    checkedAt: string
+    changedFields: string | null
+    digest: string
+  } | null
+  recentTransactions: Array<{
+    id: string
+    reference: string
+    transactionType: string
+    stage: string
+    action: string
+    cost: number
+    fromOwner: string
+    toBuyer: string
+    createdAt: string
+  }>
+}
+
+export interface TransferReportResponse {
+  reportType: 'TRANSFER_REPORT'
+  generatedAt: string
+  transfer: {
+    id: string
+    reference: string
+    transactionType: string
+    stage: string
+    action: string
+    cost: number
+    createdAt: string
+    updatedAt: string
+  }
+  parcel: {
+    id: string
+    parcelNumber: string
+    size: number
+    county: string
+    tenure: string
+    isActive: boolean
+    title: {
+      titleNumber: string
+      titleVersionNumber: number
+      sha256: string
+      legerRefernce: string
+    } | null
+  }
+  parties: {
+    transferor: {
+      id: string
+      name: string
+      registration: string
+      phoneNumber: string
+    }
+    transferee: {
+      id: string
+      name: string
+      registration: string
+      phoneNumber: string
+    }
+    initiatedBy: {
+      id: string
+      name: string | null
+      email: string
+      role: string
+    }
+  }
+  documents: Array<{
+    id: string
+    documentType: string
+    fileName: string
+    documentHash: string
+    createdAt: string
+  }>
+  consentAndRequests: Array<{
+    id: string
+    requestId: string
+    status: boolean | null
+    requestedBy: {
+      id: string
+      name: string | null
+      role: string
+    }
+    createdAt: string
+    updatedAt: string
+  }>
+}

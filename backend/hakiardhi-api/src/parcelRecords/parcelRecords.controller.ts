@@ -39,7 +39,7 @@ export class ParcelRecordsController {
   @Get('/test')
   async test() {
     // return this.parcelService.Initialtitle('KJD/LOI/4581');
-    return this.parcelService.GetBlockchainTitleRecord('KJD/LOI/4581');
+    return this.parcelService.LandSearch('KJD/LOI/4581');
   }
 
   @Post('/upload-support')
@@ -109,6 +109,16 @@ export class ParcelRecordsController {
   @Get('/check-tamper/:id')
   async checkTamper(@Param('id') id: string) {
     return this.parcelService.CheckTamper(id);
+  }
+
+  @Get('/search-land-report/:id')
+  async SearchLandRport(@Param('id') id: string) {
+    return this.parcelService.LandSearch(id);
+  }
+
+  @Get('/transfer-report/:id')
+  async TransferReport(@Param('id') id: string) {
+    return this.parcelService.TrasferHistory(id);
   }
 
   @Get(':id')
