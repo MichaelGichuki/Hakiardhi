@@ -57,6 +57,7 @@ export type Request = {
   requestId: string;
   transferId: string;
   parcelNumber: string;
+  buyer: string;
   ProposedBy: string;
   transactionType: string;
   applicationDate: Date;

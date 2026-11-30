@@ -96,6 +96,16 @@ export class ParcelRecordsController {
     return await this.parcelService.CreateParcelRecord(data);
   }
 
+  @Get('/my-parcels')
+  async MyParcels(@Cookies(COOKIE_NAME) cookie: string) {
+    return this.parcelService.GetLandownerParcels(cookie);
+  }
+
+   @Get('/request')
+  async TransferRequest(@Cookies(COOKIE_NAME) cookie: string) {
+    return this.parcelService.TransferRequests(cookie);
+  }
+
   @Get('/check-tamper/:id')
   async checkTamper(@Param('id') id: string) {
     return this.parcelService.CheckTamper(id);

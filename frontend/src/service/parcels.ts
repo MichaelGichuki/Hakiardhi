@@ -5,6 +5,7 @@ import type {
   LandOwnerDash,
   ParcelDetailsDto,
   parcelDto,
+  Request,
   Uploadresponse,
   ValidateTamper,
 } from "../types/parcels.type";
@@ -31,8 +32,14 @@ export const parcelRecords = {
     api.get<ValidateTamper>(
       `/parcelRecords/check-tamper/${encodeURIComponent(id)}`,
     ),
+  myLandParcels: () =>
+    api.get<ParcelDetailsDto[]>(
+      `/parcelRecords/my-parcels`,
+    ),
   landownerAprove: (data: LandlorAprovalDto) =>
     api.put("/parcelRecords/landowner-approval", {
       data,
     }),
+  transferRequest: () =>
+    api.get<Request[]>("/parcelRecords/request"),
 };

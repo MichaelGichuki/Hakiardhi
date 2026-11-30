@@ -209,6 +209,11 @@ export class CommandCenterService {
                 parcelNumber: true
               }
             },
+            buyer: {
+              select: {
+                name: true
+              }
+            },
             actor: {
               select: {
                 name: true
@@ -264,7 +269,8 @@ export class CommandCenterService {
       ProposedBy: value.transaction.actor.name ?? "",
       requestId: value.id,
       transactionType: value.transaction.transactionType,
-      transferId: value.transactionId      
+      transferId: value.transactionId,
+      buyer: value.transaction.buyer.name      
     }))
 
 

@@ -86,6 +86,7 @@ export type Request = {
   ProposedBy: string;
   transactionType: string;
   applicationDate: Date;
+  buyer: string;
 }
 
 export type LandOwnerDash = {

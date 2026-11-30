@@ -16,6 +16,7 @@ import {
 import { FabricService } from '../fabric/fabric.service.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { AuthService } from '../auth/auth.service.js';
+import { Request } from '../commandCenter/commmandCenter.types.js';
 
 @Injectable()
 export class ParcelRecordsService {
@@ -43,7 +44,7 @@ export class ParcelRecordsService {
               id: randomUUID(),
             },
             select: {
-              id: true
+              id: true,
             },
           })
         ).id;
@@ -69,34 +70,34 @@ export class ParcelRecordsService {
             landOwnerId: data.ownerId,
             landParcelId: parcelId,
           },
-          select:{
+          select: {
             sha256: true,
             createdAt: true,
-            updateAt: true
-          }
+            updateAt: true,
+          },
         });
 
         const res = await await this.fabric.initiateTile({
-        county: data.county,
-        docType: 'TitleRecord',
-        owner: data.ownerName,
-        ownerNationalIdHash: this.computeCanonicalDigest({
-          county:data.county,
-          owner:data.ownerName,
-          parcelNumber:data.parcelNumber,
+          county: data.county,
+          docType: 'TitleRecord',
+          owner: data.ownerName,
+          ownerNationalIdHash: this.computeCanonicalDigest({
+            county: data.county,
+            owner: data.ownerName,
+            parcelNumber: data.parcelNumber,
+            size: String(data.size),
+            tenure: data.tenure,
+            titleVersion: String(data.titleVersion),
+          }),
+          parcelNumber: data.parcelNumber,
+          recordHash: ownerShip.sha256,
           size: String(data.size),
-          tenure: data.tenure,
-          titleVersion: String(data.titleVersion),
-        }),
-        parcelNumber: data.parcelNumber,
-        recordHash: ownerShip.sha256,
-        size: String(data.size),
-        status: 'Active',
-        tenuer: data.tenure,
-        titleNumber: String(data.titleVersion),
-        updatedAt: ownerShip.createdAt.toISOString(),
-        updatedBy: ownerShip.updateAt.toISOString(),
-        version: String(data.titleVersion),
+          status: 'Active',
+          tenuer: data.tenure,
+          titleNumber: String(data.titleVersion),
+          updatedAt: ownerShip.createdAt.toISOString(),
+          updatedBy: ownerShip.updateAt.toISOString(),
+          version: String(data.titleVersion),
         });
 
         return res;
@@ -127,10 +128,10 @@ export class ParcelRecordsService {
         Size: true,
         ownershipRecords: {
           select: {
-            landParcel : { 
+            landParcel: {
               select: {
-                tenure: true
-              }
+                tenure: true,
+              },
             },
             landOwner: {
               select: {
@@ -163,7 +164,7 @@ export class ParcelRecordsService {
       parcelId: a?.id,
       parcelNumber: a?.parcelNumber,
       registrationDate: a?.createdAt,
-      Sha: a.ownershipRecords?.sha256 ?? '' ,
+      Sha: a.ownershipRecords?.sha256 ?? '',
       size: a?.Size,
       tenure:
         a?.ownershipRecords?.landParcel.tenure === 'Leasehold'
@@ -323,7 +324,7 @@ export class ParcelRecordsService {
                 updateat: new Date(),
                 status: null,
                 userId: data.parcel.ownerId,
-                requestId: transaction.id
+                requestId: transaction.id,
               },
             ],
           });
@@ -427,17 +428,17 @@ export class ParcelRecordsService {
     console.log(blockchainRecord);
 
     return {
-      anchorRecord : {
+      anchorRecord: {
         anchoredSha256: blockchainRecord.recordHash,
         county: blockchainRecord.county,
-        lastVerified: "",
+        lastVerified: '',
         owner: blockchainRecord.owner,
         parcelNumber: blockchainRecord.parcelNumber,
         registrationArea: blockchainRecord.county,
         size: String(blockchainRecord.size),
         tenure: blockchainRecord.tenuer,
         titleVersion: blockchainRecord.version,
-        txId: ""
+        txId: '',
       },
       bdRecord: {
         anchoredSha256: dbRecord.Sha,
@@ -449,37 +450,201 @@ export class ParcelRecordsService {
         size: String(blockchainRecord.size),
         tenure: dbRecord.tenure,
         titleVersion: dbRecord.titleVersion,
-        txId: ''
-      }
-    }
-
+        txId: '',
+      },
+    };
   }
 
-  async LandownerApproveTransfer(data: LandlorAprovalDto){
+  async LandownerApproveTransfer(data: LandlorAprovalDto) {
     try {
       await this.prisma.requestLogs.update({
         where: {
-          id: data.requestId
+          id: data.requestId,
         },
         data: {
-          status: data.rejected
-        }
+          status: data.rejected,
+        },
       });
-      if(data.rejected){
+      if (data.rejected) {
         await this.prisma.transactionHistory.update({
           where: {
-            id: data.transferId
+            id: data.transferId,
           },
           data: {
-            stage: "Rejected By Landowner"
-          }
+            stage: 'Rejected By Landowner',
+          },
         });
-        return "Rejected";
+        return 'Rejected';
       }
       return await this.fabric.confirmTransfer(data.transferId);
     } catch (e) {
       console.log(e);
     }
+  }
+
+  async GetLandownerParcels(refreshToken: string): Promise<ParcelDetailsDto[]> {
+    const [sessionId, secret, ...extra] = refreshToken.split('.');
+
+    if (!sessionId || !secret || extra.length > 0) {
+      throw new BadRequestException('Invalid request');
+    }
+
+    const userId = (
+      await this.prisma.session.findUnique({
+        where: { id: sessionId },
+        select: {
+          user: {
+            select: {
+              id: true,
+            },
+          },
+        },
+      })
+    )?.user.id;
+
+    let a = await this.prisma.landParcels.findMany({
+      where: {
+        ownershipRecords: {
+          landOwnerId: userId,
+        },
+      },
+      select: {
+        id: true,
+        parcelNumber: true,
+        county: true,
+        tenure: true,
+        createdAt: true,
+        Size: true,
+        ownershipRecords: {
+          select: {
+            landParcel: {
+              select: {
+                tenure: true,
+              },
+            },
+            landOwner: {
+              select: {
+                name: true,
+                phoneNumber: true,
+                registration: true,
+              },
+            },
+            landOwnerId: true,
+            titleNumber: true,
+            titleVersionNumber: true,
+            sha256: true,
+            registeredAt: true,
+            createdAt: true,
+            updateAt: true,
+          },
+        },
+      },
+    });
+
+    var list = a.map<ParcelDetailsDto>((a) => ({
+      bdRecord: true,
+      blockchainTransaction: true,
+      county: a?.county,
+      ownerName: a?.ownershipRecords?.landOwner.name ?? '',
+      parcelId: a?.id,
+      parcelNumber: a?.parcelNumber,
+      registrationDate: a?.createdAt,
+      Sha: a.ownershipRecords?.sha256 ?? '',
+      size: a?.Size,
+      tenure:
+        a?.ownershipRecords?.landParcel.tenure === 'Leasehold'
+          ? 'Leasehold'
+          : 'Freehold',
+      titleVersion: a?.ownershipRecords?.titleNumber ?? '',
+      ledgerConfirmed: true,
+      ownerId: a.ownershipRecords?.landOwnerId ?? '',
+      ownerReg: a.ownershipRecords?.landOwner.registration ?? '',
+      ownerPhone: a.ownershipRecords?.landOwner.phoneNumber ?? '',
+      registrationArea: a.ownershipRecords?.registeredAt ?? '',
+      sha256: a.ownershipRecords?.sha256 ?? '',
+      status: 'Acive',
+      createdAt: a.ownershipRecords?.createdAt ?? new Date(),
+      updateAt: a.ownershipRecords?.updateAt ?? new Date(),
+    }));
+
+    return list;
+  }
+
+  async GetUserId(refreshToken: string): Promise<string> {
+    const [sessionId, secret, ...extra] = refreshToken.split('.');
+
+    if (!sessionId || !secret || extra.length > 0) {
+      throw new BadRequestException('Invalid request');
+    }
+
+    const userId = (
+      await this.prisma.session.findUnique({
+        where: { id: sessionId },
+        select: {
+          user: {
+            select: {
+              id: true,
+            },
+          },
+        },
+      })
+    )?.user.id;
+
+    if (userId == undefined) throw new BadRequestException('Session invalid');
+
+    return userId;
+  }
+
+  async TransferRequests(refreshToken: string): Promise<Request[]> {
+    const userId = await this.GetUserId(refreshToken);
+
+    const request = await this.prisma.requestLogs.findMany({
+      where: {
+        userId: {
+          equals: userId,
+        },
+        status: {
+          equals: null,
+        },
+      },
+      select: {
+        createdAt: true,
+        id: true,
+        transactionId: true,
+        transaction: {
+          select: {
+            transactionType: true,
+            landparcel: {
+              select: {
+                parcelNumber: true,
+              },
+            },
+            buyer: {
+              select: {
+                name: true
+              }
+            },
+            actor: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const r = request.map<Request>((value) => ({
+      applicationDate: value.createdAt,
+      parcelNumber: value.transaction.landparcel.parcelNumber,
+      ProposedBy: value.transaction.actor.name ?? '',
+      requestId: value.id,
+      transactionType: value.transaction.transactionType,
+      transferId: value.transactionId,
+      buyer: value.transaction.buyer.name
+    }));
+
+    return r;
   }
 
   sha256(value: string): string {
@@ -505,5 +670,4 @@ export class ParcelRecordsService {
 
     return createHash('sha256').update(canonical, 'utf8').digest('hex');
   }
-
 }

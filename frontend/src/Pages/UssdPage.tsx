@@ -1,27 +1,96 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PageHeading } from "../Components/PageHeading";
 import { Card } from "../Components/Card";
 import { Badge } from "../Components/Badge";
 import { RotateCcw } from "lucide-react";
 import { ActivityRow } from "../Components/ActivityRow";
+import { useSelector } from "react-redux";
+import { parcelRecords } from "../service/parcels";
+import type { ParcelDetailsDto, Request } from "../types/parcels.type";
 
 export function UssdPage() {
   const [screen, setScreen] = useState(0);
   const [decision, setDecision] = useState<"confirm" | "reject" | null>(null);
   const [pin, setPin] = useState("");
+  const [optiontText, setOptiontText] = useState("");
+  const [transfer, setTransfer] = useState<Request[]>([]);
+  const [myParcels, setMyParcels] = useState<ParcelDetailsDto[]>([]);
+
+  const user = useSelector((state: any) => state.auth.user)
   const screens = [
-    "Safaricom  10:42\n--------------------\nHAKIARDHI\nLand Registry Service\n\nWelcome, Mary Wanjiku.\n\n1. My Properties\n2. Transfer Requests\n3. Verify Title\n\nSelect option:",
-    "MY PROPERTIES\n--------------------\n1. KJD/LOI/4581\n   0.045 Ha\n2. KJD/LOI/4590\n   0.080 Ha\n\n0. Back",
-    "TRANSFER REQUESTS\n--------------------\n1. TR-2026-0841\nParcel: KJD/LOI/4581\nBuyer: Peter Mwangi\nType: Sale\n\n0. Back",
-    "TRANSFER DETAILS\n--------------------\nParcel: KJD/LOI/4581\nBuyer: Peter Mwangi\n\n1. Confirm transfer\n2. Reject transfer\n0. Back",
-    "ENTER SECURITY PIN\n--------------------\nEnter your 4-digit PIN:\n\nUse keypad below.",
-    "CONSENT RECORDED\n--------------------\nYour decision has been recorded.\n\nReference: TR-2026-0841\n\nThank you.\n\n0. Main menu",
-    "TRANSFER REJECTED\n--------------------\nYour rejection has been recorded.\n\nReference: TR-2026-0841\n\nThank you.\n\n0. Main menu",
-    "VERIFY TITLE\n--------------------\nKJD/LOI/4581\nStatus: Registered\n\n0. Back",
+    `Safaricom  10:42\n--------------------\nHAKIARDHI\nLand Registry Service\n\nWelcome, ${user?.name}.\n\n1. My Properties\n2. Transfer Requests\n3. Verify Title\n\nSelect option:`,
+    `MY PROPERTIES\n--------------------${optiontText}\n0. Back`,
+    // `TRANSFER REQUESTS\n--------------------\n1. TR-2026-0841\nParcel: KJD/LOI/4581\nBuyer: Peter Mwangi\nType: Sale\n\n0. Back`,
+    `TRANSFER REQUESTS\n--------------------\n${optiontText}0. Back`,
+    // `TRANSFER DETAILS\n--------------------\nParcel: KJD/LOI/4581\nBuyer: Peter Mwangi\n\n1. Confirm transfer\n2. Reject transfer\n0. Back`,
+    `TRANSFER DETAILS\n--------------------\n${optiontText}\n\n1. Confirm transfer\n2. Reject transfer\n0. Back`,
+    `ENTER SECURITY PIN\n--------------------\nEnter your 4-digit PIN:\n\nUse keypad below.`,
+    `CONSENT RECORDED\n--------------------\nYour decision has been recorded.\n\nReference: TR-2026-0841\n\nThank you.\n\n0. Main menu`,
+    `TRANSFER REJECTED\n--------------------\nYour rejection has been recorded.\n\nReference: TR-2026-0841\n\nThank you.\n\n0. Main menu`,
+    `VERIFY TITLE\n--------------------\nKJD/LOI/4581\nStatus: Registered\n\n0. Back`,
   ];
+  const [screenCurrentText, setScreenCurrentText] = useState(screens[0]);
+
+  const handleGetMyProperties = async() => {
+    try {
+      const res = await parcelRecords.myLandParcels();
+      setMyParcels(res.data)
+    
+    } catch (e) {
+      console.log(e);
+      
+    }
+  }
+
+  const handleGetTransferRequest = async() => {
+    try {
+      const res = await parcelRecords.transferRequest();
+      setTransfer(res.data);
+    } catch (e) {
+      console.log(e);
+      
+    }
+  }
+
+  const handleScreenChange = (screen: number) => {
+    const rec = transfer.find((value) => value.parcelNumber == "parcelNumber");
+    switch(screen ){
+      case 0:
+        setScreenCurrentText(`Safaricom  10:42\n--------------------\nHAKIARDHI\nLand Registry Service\n\nWelcome, ${user?.name}.\n\n1. My Properties\n2. Transfer Requests\n3. Verify Title\n\nSelect option:`)
+      break;
+      case 1:
+        const p = myParcels.map((value,indx) => (`\n${(indx+1)}. ${value.parcelNumber} ${value.size} Ha \n`)); 
+        setScreenCurrentText(`MY PROPERTIES\n--------------------${p.join(" ")}\n0. Back`)
+        break;
+        case 2:
+          const q = transfer.map((value,indx) => (`${indx++}. ${value.requestId}\nParcel: ${value.parcelNumber}\nBuyer: ${value.buyer}\nType: ${value.transactionType}\n\n0`));
+          setScreenCurrentText(`TRANSFER REQUESTS\n--------------------\n${q}0. Back`)
+      break;
+      case 3:
+        setScreenCurrentText(`TRANSFER DETAILS\n--------------------\n${optiontText}\n\n1. Confirm transfer\n2. Reject transfer\n0. Back`)
+      break;
+      case 4:
+        setScreenCurrentText(`ENTER SECURITY PIN\n--------------------\nEnter your 4-digit PIN:\n\nUse keypad below.`);
+      break;
+      case 5:
+        setScreenCurrentText(`CONSENT RECORDED\n--------------------\nYour decision has been recorded.\n\nReference: TR-2026-0841\n\nThank you.\n\n0. Main menu`);
+      break;
+      case 6:
+        setScreenCurrentText(`TRANSFER REJECTED\n--------------------\nYour rejection has been recorded.\n\nReference: TR-2026-0841\n\nThank you.\n\n0. Main menu`);
+      break;
+      case 7:
+        setScreenCurrentText(`VERIFY TITLE\n--------------------\nKJD/LOI/4581\nStatus: Registered\n\n0. Back`);
+      break;
+      default:
+    }
+  }
+
   const keyPress = (key: string) => {
-    if (screen === 0)
-      setScreen(key === "1" ? 1 : key === "2" ? 2 : key === "3" ? 7 : 0);
+    setOptiontText("")
+    if (screen === 0){
+      const next = key === "1" ? 1 : key === "2" ? 2 : key === "3" ? 7 : 0
+      setScreen(next);
+    }
     else if ([1, 2, 7].includes(screen)) {
       if (key === "0") setScreen(0);
       else if (screen === 2 && key === "1") setScreen(3);
@@ -43,11 +112,22 @@ export function UssdPage() {
       setPin("");
     }
   };
+
   const reset = () => {
     setScreen(0);
     setPin("");
     setDecision(null);
   };
+
+  useEffect(() => {
+    handleScreenChange(screen)
+  }, [screen])
+
+  useEffect(() => {
+    handleGetMyProperties();
+    handleGetTransferRequest();
+  }, [])
+
   return (
     <>
       <PageHeading
@@ -61,7 +141,8 @@ export function UssdPage() {
           <div className="phone">
             <div className="phone-brand">HAKIARDHI MOBILE SERVICE</div>
             <div className="phone-screen">
-              {screens[screen].replace("\n", "\n")}
+              {/* {screens[screen].replace("\n", "\n")} */}
+              {screenCurrentText.replace("\n", "\n")}
               {screen === 4 ? `\n\nPIN: ${"•".repeat(pin.length)}` : ""}
             </div>
             <div className="keypad">

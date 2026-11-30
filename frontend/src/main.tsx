@@ -7,11 +7,9 @@ import { store } from "./app/store";
 import AuthInitializer from "./Components/AuthInitializer";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
     <Provider store={store}>
       <AuthInitializer>
         <App />
       </AuthInitializer>
     </Provider>
-  </React.StrictMode>,
 );
