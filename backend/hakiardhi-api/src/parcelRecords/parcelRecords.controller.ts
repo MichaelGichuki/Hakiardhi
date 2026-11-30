@@ -91,6 +91,13 @@ export class ParcelRecordsController {
     await this.parcelService.LandownerApproveTransfer(data);
   }
 
+   @Post('/registrar-approval')
+  async registarApproval(
+    @Body() data: LandlorAprovalDto,
+  ) {
+    await this.parcelService.RegistarApproval(data);
+  }
+
   @Get('/sync')
   async syncRecord(){
     await this.parcelService.SyncToBlockchain()

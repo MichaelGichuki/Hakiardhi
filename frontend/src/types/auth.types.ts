@@ -16,4 +16,4 @@ export interface User {
   role: Role
 }
 
-export type Role = "Admin" | "LandOwner" | "Registar" | "VerificationOfficer"
+export type Role = "Admin" | "LandOwner" | "Registar" | "VerificationOfficer" | "LandOfficer"

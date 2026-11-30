@@ -61,8 +61,56 @@ export default function PageStructure({
           label: "Digital Title",
           icon: FileText,
         },
-        { id: "ussd" as Page, label: "USSD Simulator", icon: Smartphone },
         { id: "land-search-report" as Page, label: "Land Search Report", icon: ScrollText },
+        { id: "ussd" as Page, label: "USSD Simulator", icon: Smartphone },
+      ],
+    },
+    {
+      label: "Land Officer",
+      role: "LandOfficer",
+      items: [
+        {
+          id: "audit" as Page,
+          label: "Immutable Audit Trail",
+          icon: ClipboardList,
+        },
+        { id: "parcels" as Page, label: "Parcel Records", icon: Search },
+        {
+          id: "tamper" as Page,
+          label: "Tamper Detection",
+          icon: ShieldCheck,
+        },
+        // { id: "workflow" as Page, label: "Transfer Workflow", icon: Activity },
+        { id: "transfer" as Page, label: "Parcel transfer", icon: ScrollText },
+        {
+          id: "certificate" as Page,
+          label: "Digital Title",
+          icon: FileText,
+        },
+      ],
+    },
+        {
+      label: "Verification Officer",
+      role: "VerificationOfficer",
+      items: [
+        {
+          id: "audit" as Page,
+          label: "Immutable Audit Trail",
+          icon: ClipboardList,
+        },
+        { id: "parcels" as Page, label: "Parcel Records", icon: Search },
+        {
+          id: "tamper" as Page,
+          label: "Tamper Detection",
+          icon: ShieldCheck,
+        },
+        // { id: "workflow" as Page, label: "Transfer Workflow", icon: Activity },
+        { id: "transfer" as Page, label: "Parcel transfer", icon: ScrollText },
+        {
+          id: "certificate" as Page,
+          label: "Digital Title",
+          icon: FileText,
+        },
       ],
     },
     {

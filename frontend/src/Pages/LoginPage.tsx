@@ -45,6 +45,9 @@ export function LoginPage({
           break;            
         case "Registar":
           navigate('/audit');
+        break;
+        case "LandOfficer":
+          navigate('/audit');
           break;
         case "VerificationOfficer":
           navigate('/audit');
