@@ -11,15 +11,14 @@ import { commandService } from "../service/commonService";
 import { parcelRecords } from "../service/parcels";
 import { formatDate } from "../app/utils";
 
-export function LandownerPage({
-  decision,
-  setDecision,
-}: {
-  decision: "approved" | "rejected" | null;
-  setDecision: (v: "approved" | "rejected" | null) => void;
-}) {
+export function LandownerPage() {
 
   const navigate = useNavigate();
+  const [decision, setDecision] = useState<
+    "approved" | "rejected" | null
+  >(null); 
+  const [loading, setLoading] = useState<boolean>(false);
+  const [loadingRject, setloadingRject] = useState<boolean>(false);
   const user = useSelector((state: any) => state.auth.user)
   const [details, setDetails] = useState<LandOwnerDash>({
     completedRequest: 0,
@@ -40,10 +39,27 @@ export function LandownerPage({
 
   const handleApproval = async (data: LandlorAprovalDto) => {
     try {
+      if(data.rejected){
+        setloadingRject(true)
+      } else{
+        setLoading(true)
+      }
       await parcelRecords.landownerAprove(data);
-      await handlerFetch();
+      if(data.rejected){
+        setDecision("rejected")
+      } else{
+        setDecision("approved")
+      }
+      
+      // await handlerFetch();
     } catch (e) {
       console.log(e);
+    } finally{
+      if(data.rejected){
+        setloadingRject(false)
+      } else{
+        setLoading(false)
+      }
     }
   }
 
@@ -157,29 +173,34 @@ export function LandownerPage({
               <div className="button-row">
                 <button
                   className="btn primary"
+                  disabled={loading}
                   onClick={() => {
+                    
                     handleApproval({
                       rejected: false,
                       requestId: value.requestId,
-                      transferId: value.requestId
+                      transferId: value.transferId,
+                      method: "WEB_PORTAL"
                     })
-                    setDecision("approved")
+                    
                   }}
                 >
-                  <Check size={15} /> Confirm transfer
+                  <Check size={15} /> {loading ?"Confiming..." : "Confirm transfer"}
                 </button>
                 <button
                   className="btn danger"
+                  disabled={loading}
                   onClick={() => {
                     handleApproval({
                       rejected: true,
                       requestId: value.requestId,
-                      transferId: value.requestId
+                      transferId: value.transferId,
+                      method: "WEB_PORTAL"
                     })
-                    setDecision("rejected")
+                    
                   }}
                 >
-                  <X size={15} /> Reject transfer
+                  <X size={15} /> {loadingRject ? "Rejecting..." : "Reject transfer"}
                 </button>
               </div>
             )}

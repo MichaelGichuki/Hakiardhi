@@ -13,8 +13,8 @@ export class CommandCenterController {
     }
 
     @Get('/imutable-info')
-    ImmutableInfo(){
-        return this.commandCenterService.AuditTraial()
+    ImmutableInfo(@Cookies(COOKIE_NAME) cookie: string){
+        return this.commandCenterService.AuditTraial(cookie)
     }
 
     @Get('/transaction-history')

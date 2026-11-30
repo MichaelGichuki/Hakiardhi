@@ -16,7 +16,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
 import { existsSync, mkdirSync } from 'fs';
-import type { CreateParcelDto, InitiatedTransferResult } from './parcelrecords.types.js';
+import type { CreateParcelDto, InitiatedTransferResult, LandlorAprovalDto } from './parcelrecords.types.js';
 import { COOKIE_NAME } from '../auth/auth.controller.js';
 import type { Request, Response } from 'express';
 
@@ -82,6 +82,13 @@ export class ParcelRecordsController {
   ) {
     const [sessionId, secret, ...extra] = refreshToken.split('.');
     await this.parcelService.Transfer(data, sessionId);
+  }
+
+   @Post('/landowner-approval')
+  async transferLandowner(
+    @Body() data: LandlorAprovalDto,
+  ) {
+    await this.parcelService.LandownerApproveTransfer(data);
   }
 
   @Get('/sync')

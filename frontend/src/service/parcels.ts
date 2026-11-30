@@ -39,8 +39,8 @@ export const parcelRecords = {
       `/parcelRecords/my-parcels`,
     ),
   landownerAprove: (data: LandlorAprovalDto) =>
-    api.put("/parcelRecords/landowner-approval", {
-      data,
+    api.post("/parcelRecords/landowner-approval", {
+      data: data
     }),
   transferRequest: () =>
     api.get<Request[]>("/parcelRecords/request"),

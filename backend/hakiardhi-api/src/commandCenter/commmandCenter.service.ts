@@ -97,8 +97,80 @@ export class CommandCenterService {
     };
   }
 
-  async AuditTraial(): Promise<AuditDash> {
+  async GetUserId(refreshToken: string): Promise<string> {
+    const [sessionId, secret, ...extra] = refreshToken.split('.');
+
+    if (!sessionId || !secret || extra.length > 0) {
+      throw new BadRequestException('Invalid request');
+    }
+
+    const userId = (
+      await this.prisma.session.findUnique({
+        where: { id: sessionId },
+        select: {
+          user: {
+            select: {
+              id: true,
+            },
+          },
+        },
+      })
+    )?.user.id;
+
+    if (userId == undefined) throw new BadRequestException('Session invalid');
+
+    return userId;
+  }
+
+  async AuditTraial(refreshToken: string): Promise<AuditDash> {
     const transactions = await this.prisma.transactionHistory.count();
+    const userId = await this.GetUserId(refreshToken);
+
+    const request = await this.prisma.requestLogs.findMany({
+      where: {
+        userId: {
+          equals: userId,
+        },
+        status: {
+          equals: null,
+        },
+      },
+      select: {
+        createdAt: true,
+        id: true,
+        transactionId: true,
+        transaction: {
+          select: {
+            transactionType: true,
+            landparcel: {
+              select: {
+                parcelNumber: true,
+              },
+            },
+            buyer: {
+              select: {
+                name: true,
+              },
+            },
+            actor: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const r = request.map<Request>((value) => ({
+      applicationDate: value.createdAt,
+      parcelNumber: value.transaction.landparcel.parcelNumber,
+      ProposedBy: value.transaction.actor.name ?? '',
+      requestId: value.id,
+      transactionType: value.transaction.transactionType,
+      transferId: value.transactionId,
+      buyer: value.transaction.buyer.name,
+    }));
 
     const intergrity = await this.prisma.inspectionLog.count({
       where: {
@@ -114,6 +186,7 @@ export class CommandCenterService {
       integrityIssues: intergrity,
       ledgerTransactions: transactions,
       networkPeers: 4,
+      request: r,
     };
   }
 
@@ -202,26 +275,26 @@ export class CommandCenterService {
         id: true,
         transactionId: true,
         transaction: {
-          select : {
+          select: {
             transactionType: true,
             landparcel: {
               select: {
-                parcelNumber: true
-              }
+                parcelNumber: true,
+              },
             },
             buyer: {
               select: {
-                name: true
-              }
+                name: true,
+              },
             },
             actor: {
               select: {
-                name: true
-              }
-            }
-          }
-        }
-      }
+                name: true,
+              },
+            },
+          },
+        },
+      },
     });
 
     const records = await this.prisma.landParcels.findMany({
@@ -241,7 +314,7 @@ export class CommandCenterService {
             landParcel: {
               select: {
                 Size: true,
-              }
+              },
             },
             landOwner: {
               select: {
@@ -259,24 +332,23 @@ export class CommandCenterService {
         county: value.county,
         ownerName: value.ownershipRecords?.landOwner.name,
         parcelNumber: value.parcelNumber,
-        size: value.ownershipRecords.landParcel.size
+        size: value.ownershipRecords.landParcel.size,
       };
     });
 
     const r = request.map<Request>((value) => ({
       applicationDate: value.createdAt,
       parcelNumber: value.transaction.landparcel.parcelNumber,
-      ProposedBy: value.transaction.actor.name ?? "",
+      ProposedBy: value.transaction.actor.name ?? '',
       requestId: value.id,
       transactionType: value.transaction.transactionType,
       transferId: value.transactionId,
-      buyer: value.transaction.buyer.name      
-    }))
-
+      buyer: value.transaction.buyer.name,
+    }));
 
     return {
       completedRequest: completedRequest,
-      incommingRequest:r.length,
+      incommingRequest: r.length,
       properties: l.length,
       propertyList: l,
       request: r,

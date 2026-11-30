@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { parcelRecords } from '../service/parcels'
 import type { InitiatedTransferResult, ParcelDetailsDto, SupportingDocument, TransferType } from '../types/parcels.type'
+import { toast, Toaster } from 'sonner'
 
 
 type CountyName = 'Kajiado' | 'Nairobi' | 'Kiambu' | 'Machakos' | 'Nyeri'
@@ -48,24 +49,6 @@ export interface ParcelTransfer {
 }
 
 
-// const DEFAULT_DOCS: SupportingDocument[] = [
-//   {
-//     id: 'doc-1',
-//     docType: 'Executed Land Sale Agreement',
-//     fileName: 'sale-agreement-KJD-LOI-4581.pdf',
-//     fileSizeLabel: '1.4 MB',
-//     hashPreview: '0x9a4f...c812',
-//     verified: true,
-//   },
-//   {
-//     id: 'doc-2',
-//     docType: 'Land Control Board (LCB) Consent',
-//     fileName: 'lcb-consent-loitokitok-2026.pdf',
-//     fileSizeLabel: '820 KB',
-//     hashPreview: '0x4d18...73ab',
-//     verified: true,
-//   },
-// ]
 
 function computeDeterministicDigest(input: string): string {
   let h1 = 0xdeadbeef
@@ -252,7 +235,23 @@ export function InitiateTransferPage({
     setIsLoading(true);
     try{
       await parcelRecords.initiateTransferPage(result);
+      toast.success("transfer initiated", {
+        style: {
+          color: 'green'
+        }
+      });
+      setNewDoc(null);
+      setDocuments([]);
+      setBuyerName('')
+      setBuyerId('')
+      setBuyerPhone('')
+      setConsiderationKes('')
+      setSelectedParcel(null)
+      setRegistryCounty('')
+      setSubmittedTransfer(null)
+
     } catch (e){
+      toast.error("An error occured");
       console.log(e);
     } finally {
       setIsLoading(false);
@@ -269,6 +268,7 @@ export function InitiateTransferPage({
 
   return (
     <div className="initiate-transfer-page">
+      <Toaster />
       <div className="page-heading">
         <div>
           <h1>Initiate Land Transfer</h1>

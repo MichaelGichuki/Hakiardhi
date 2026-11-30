@@ -1,18 +1,25 @@
-import { Search } from "lucide-react";
+import { Check, Search, X } from "lucide-react";
 import { Card } from "../Components/Card";
 import { PageHeading } from "../Components/PageHeading";
 import { Stat } from "../Components/Stat";
 import { Badge } from "../Components/Badge";
 import { useEffect, useState } from "react";
-import type { AuditDash, TransactionHistory } from "../types/parcels.type";
+import type { AuditDash, LandlorAprovalDto, TransactionHistory } from "../types/parcels.type";
 import { commandService } from "../service/commonService";
 import { useDebounce } from "../app/hooks";
+import { formatDate } from "../app/utils";
+import { parcelRecords } from "../service/parcels";
 
 export function AuditPage() {
 
   const [auditQuery, setAuditQuery] = useState("");
   const [transactions, setTransactions] =  useState<TransactionHistory[]>([])
   const debouncedSearch = useDebounce(auditQuery, 100);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [loadingRject, setloadingRject] = useState<boolean>(false);
+  const [decision, setDecision] = useState<
+    "approved" | "rejected" | null
+  >(null); 
 
 
   const [details, setDetails] = useState<AuditDash>({
@@ -20,7 +27,32 @@ export function AuditPage() {
     integrityIssues: 0,
     networkPeers: 0,
     ledgerTransactions: 0,
+    request: []
   })
+
+    const handleApproval = async (data: LandlorAprovalDto) => {
+      try {
+        if(data.rejected){
+          setloadingRject(true)
+        } else{
+          setLoading(true)
+        }
+        await parcelRecords.landownerAprove(data);
+        if(data.rejected){
+          setDecision("rejected")
+        } else{
+          setDecision("approved")
+        }
+      } catch (e) {
+        console.log(e);
+      } finally{
+        if(data.rejected){
+          setloadingRject(false)
+        } else{
+          setLoading(false)
+        }
+      }
+    }
 
   async function handleinfo(){
     const res = await commandService.auditTrailDash();
@@ -37,7 +69,6 @@ export function AuditPage() {
   }, [])
 
     useEffect(() => {
-    // if (!debouncedSearch.trim()) return;
     handlerSearch(debouncedSearch);
   }, [debouncedSearch]);
 
@@ -68,6 +99,90 @@ export function AuditPage() {
           tone="good"
         />
       </div>
+
+      {details.request.map((value) => (
+          <Card className="section-gap request-card">
+            <div className="card-heading">
+              <h3>Incoming transfer request</h3>
+              <Badge
+                tone={
+                  decision ? (decision === "approved" ? "green" : "red") : "amber"
+                }
+              >
+                {decision
+                  ? decision === "approved"
+                    ? "Consent confirmed"
+                    : "Rejected"
+                  : "Action required"}
+              </Badge>
+            </div>
+            <h2 className="record-title">TR-2026-0841</h2>
+            <div className="record-grid">
+              <div>
+                <span>Parcel</span>
+                <b>{value.parcelNumber}</b>
+              </div>
+              <div>
+                <span>Proposed buyer</span>
+                <b>{value.ProposedBy}</b>
+              </div>
+              <div>
+                <span>Transaction</span>
+                <b>{value.transactionType}</b>
+              </div>
+              <div>
+                <span>Application date</span>
+                <b>{formatDate(value.applicationDate)}</b>
+              </div>
+            </div>
+            <p className="muted">
+              Review this request carefully. Approving authorizes the transfer to
+              continue; it does not bypass legal verification or registrar approval.
+            </p>
+            {decision ? (
+              <div className={`decision-message ${decision}`}>
+                {decision === "approved"
+                  ? "✓ Consent confirmed in this demo. The request can proceed to document verification."
+                  : "✕ Transfer rejected. The workflow is stopped; no title version can be minted."}
+              </div>
+            ) : (
+              <div className="button-row">
+                <button
+                  className="btn primary"
+                  disabled={loading}
+                  onClick={() => {
+                    
+                    handleApproval({
+                      rejected: false,
+                      requestId: value.requestId,
+                      transferId: value.transferId,
+                      method: "WEB_PORTAL"
+                    })
+                    
+                  }}
+                >
+                  <Check size={15} /> {loading ?"Confiming..." : "Confirm transfer"}
+                </button>
+                <button
+                  className="btn danger"
+                  disabled={loading}
+                  onClick={() => {
+                    handleApproval({
+                      rejected: true,
+                      requestId: value.requestId,
+                      transferId: value.transferId,
+                      method: "WEB_PORTAL"
+                    })
+                    
+                  }}
+                >
+                  <X size={15} /> {loadingRject ? "Rejecting..." : "Reject transfer"}
+                </button>
+              </div>
+            )}
+          </Card>
+        ))}
+
       <Card className="section-gap">
         <div className="card-heading">
           <h3>Transaction history</h3>

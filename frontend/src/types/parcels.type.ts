@@ -111,12 +111,14 @@ export type AuditDash = {
   currentBlock: number;
   networkPeers: number;
   integrityIssues: number;
+  request: Request[]
 }
 
 export type LandlorAprovalDto = {
   transferId: string;
   requestId: string;
   rejected: boolean;
+  method: 'WEB_PORTAL' | 'USSD'
 }
 
 export interface LandSearchReportResponse {

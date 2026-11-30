@@ -20,9 +20,6 @@ function App() {
   const [parcelQuery, setParcelQuery] = useState("KJD/LOI/4581");
   const [parcelSearched, setParcelSearched] = useState(true);
   const [stage, setStage] = useState<TransferStage>(1);
-  const [ownerDecision, setOwnerDecision] = useState<
-    "approved" | "rejected" | null
-  >(null); 
   const [loginMessage, setLoginMessage] = useState("");
   
 
@@ -75,10 +72,7 @@ function App() {
       path: "/landowner",
       element: (
         <PageStructure>
-          <LandownerPage
-            decision={ownerDecision}
-            setDecision={setOwnerDecision}
-          />
+          <LandownerPage />
         </PageStructure>
       ),
     },

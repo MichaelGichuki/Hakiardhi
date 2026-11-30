@@ -33,6 +33,7 @@ export type AuditDash = {
   currentBlock: number;
   networkPeers: number;
   integrityIssues: number;
+  request: Request[]
 }
 
 export type TransactionHistory = {

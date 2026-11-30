@@ -159,7 +159,10 @@ export class LandContract extends Contract {
     ctx: Context,
     transferId: string,
     newTitleNumber: string,
-    newRecordHash: string
+    newRecordHash: string,
+    owner: string,
+    size: string,
+    tenure: string,
   ): Promise<void> {
     const transferKey = ctx.stub.createCompositeKey('TRANSFER', [transferId]);
     const transferBytes = await ctx.stub.getState(transferKey);
@@ -191,9 +194,9 @@ export class LandContract extends Contract {
       status: TitleStatus.ACTIVE,
       updatedAt: timestamp,
       county: currentTitle.county,
-      owner: "",
-      size: "",
-      tenuer: "",
+      owner: owner,
+      size: size,
+      tenuer: tenure,
       updatedBy: ctx.clientIdentity.getID()
     };
 

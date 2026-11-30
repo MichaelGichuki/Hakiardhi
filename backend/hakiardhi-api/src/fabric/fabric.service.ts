@@ -447,12 +447,16 @@ export class FabricService
 
   async confirmTransfer(
     transferId: string,
+    confirmed: boolean,
+    method: 'WEB_PORTAL' | 'USSD'
   ): Promise<any> {
 
     await this.landOfficerContract
       .submitTransaction(
-        'ConfirmTransfer',
+        'landownerRespond',
         transferId,
+        confirmed.toString(),
+        method
       );
 
     return {
@@ -496,13 +500,23 @@ export class FabricService
   async approveTransfer(
     transferId: string,
     completedRecordHash: string,
+    newTitleNumber: string,
+    newRecordHash: string,
+     owner: string,
+    size: string,
+    tenure: string,
   ): Promise<any> {
 
     await this.registrarContract
       .submitTransaction(
-        'ApproveTransfer',
+        'approveTransfer',
         transferId,
+        newTitleNumber,
+        newRecordHash,
         completedRecordHash,
+        owner,
+        size,
+        tenure,
       );
 
     return {

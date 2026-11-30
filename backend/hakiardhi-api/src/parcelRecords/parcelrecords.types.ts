@@ -114,4 +114,5 @@ export type LandlorAprovalDto = {
   transferId: string;
   requestId: string;
   rejected: boolean;
+  method: 'WEB_PORTAL' | 'USSD'
 }

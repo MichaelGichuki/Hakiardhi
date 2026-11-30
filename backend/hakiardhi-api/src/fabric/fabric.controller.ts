@@ -146,6 +146,8 @@ export class FabricController {
   ) {
     return this.fabricService.confirmTransfer(
       transferId,
+      true,
+      'WEB_PORTAL'
     );
   }
 
@@ -179,10 +181,11 @@ export class FabricController {
       completedRecordHash: string;
     },
   ) {
-    return this.fabricService.approveTransfer(
-      transferId,
-      body.completedRecordHash,
-    );
+    // return this.fabricService.approveTransfer(
+    //   transferId,
+    //   body.completedRecordHash,
+    // );
+    return "";
   }
 
 

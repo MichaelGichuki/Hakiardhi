@@ -277,15 +277,21 @@ export class ParcelRecordsService {
             buyerLandOwnerId = landowner.id;
           }
 
+          if (buyerLandOwnerId == data.parcel.ownerId) {
+            throw new BadRequestException('Cant not be tranfered to owner');
+          }
+
           // 2. Create transaction history
+          const transRef =
+            'TR-' + new Date().getFullYear() + new Date().getMilliseconds();
           const transaction = await tx.transactionHistory.create({
             data: {
               id: randomUUID(),
               action: 'Transfer',
               actorId,
-              cost: 0,
+              cost: 1500,
               createdAt: new Date(),
-              refrerence: `TR-${new Date().getFullYear}-${new Date().getMilliseconds()}`,
+              refrerence: transRef,
               stage: 'LandOwnerApproval',
               transactionType: data.transferType,
               updateAt: new Date(),
@@ -455,30 +461,44 @@ export class ParcelRecordsService {
     };
   }
 
-  async LandownerApproveTransfer(data: LandlorAprovalDto) {
+  async LandownerApproveTransfer(data: any) {
     try {
-      await this.prisma.requestLogs.update({
-        where: {
-          id: data.requestId,
+      const result = await this.prisma.$transaction(
+        async (tx) => {
+          await tx.requestLogs.update({
+            where: {
+              id: data.data.requestId,
+            },
+            data: {
+              status: data.data.rejected,
+            },
+          });
+          if (data.data.rejected) {
+            await tx.transactionHistory.update({
+              where: {
+                id: data.data.transferId,
+              },
+              data: {
+                stage: 'Rejected By Landowner',
+              },
+            });
+            return 'Rejected';
+          }
+          return await this.fabric.confirmTransfer(
+            data.data.transferId,
+            data.data.rejected,
+            'WEB_PORTAL',
+          );
         },
-        data: {
-          status: data.rejected,
+        {
+          maxWait: 10000,
+          timeout: 30000,
         },
-      });
-      if (data.rejected) {
-        await this.prisma.transactionHistory.update({
-          where: {
-            id: data.transferId,
-          },
-          data: {
-            stage: 'Rejected By Landowner',
-          },
-        });
-        return 'Rejected';
-      }
-      return await this.fabric.confirmTransfer(data.transferId);
+      );
+      return result;
     } catch (e) {
       console.log(e);
+      throw new BadRequestException('Transfer not completed');
     }
   }
 
@@ -621,8 +641,8 @@ export class ParcelRecordsService {
             },
             buyer: {
               select: {
-                name: true
-              }
+                name: true,
+              },
             },
             actor: {
               select: {
@@ -641,253 +661,420 @@ export class ParcelRecordsService {
       requestId: value.id,
       transactionType: value.transaction.transactionType,
       transferId: value.transactionId,
-      buyer: value.transaction.buyer.name
+      buyer: value.transaction.buyer.name,
     }));
 
     return r;
   }
 
-  async LandSearch (rawParcel: string){
-  try {
+  async LandSearch(rawParcel: string) {
+    try {
+      if (rawParcel == '') {
+        throw new BadRequestException();
+      }
 
-    if (rawParcel == "") {
-      throw new BadRequestException()
-    }
-
-    const parcel = await this.prisma.landParcels.findFirst({
-      where:{ parcelNumber: { equals: rawParcel, mode: 'insensitive' } },
-      include: {
-        parcelOrigin: {
-          select: {
-            id: true,
-            parcelNumber: true,
-            Size: true,
-            county: true,
-          },
-        },
-        ownershipRecords: {
-          include: {
-            landOwner: {
-              select: {
-                id: true,
-                name: true,
-                registration: true,
-                phoneNumber: true,
-              },
-            },
-            updateBy: {
-              select: {
-                id: true,
-                name: true,
-                role: true,
-              },
+      const parcel = await this.prisma.landParcels.findFirst({
+        where: { parcelNumber: { equals: rawParcel, mode: 'insensitive' } },
+        include: {
+          parcelOrigin: {
+            select: {
+              id: true,
+              parcelNumber: true,
+              Size: true,
+              county: true,
             },
           },
-        },
-        inspectionLogs: {
-          orderBy: { checkedAt: 'desc' },
-          take: 1,
-        },
-        transactionHistories: {
-          orderBy: { createdAt: 'desc' },
-          take: 5,
-          include: {
-            landOwner: { select: { name: true, registration: true } },
-            buyer: { select: { name: true, registration: true } },
+          ownershipRecords: {
+            include: {
+              landOwner: {
+                select: {
+                  id: true,
+                  name: true,
+                  registration: true,
+                  phoneNumber: true,
+                },
+              },
+              updateBy: {
+                select: {
+                  id: true,
+                  name: true,
+                  role: true,
+                },
+              },
+            },
+          },
+          inspectionLogs: {
+            orderBy: { checkedAt: 'desc' },
+            take: 1,
+          },
+          transactionHistories: {
+            orderBy: { createdAt: 'desc' },
+            take: 5,
+            include: {
+              landOwner: { select: { name: true, registration: true } },
+              buyer: { select: { name: true, registration: true } },
+            },
           },
         },
-      },
-    })
+      });
 
-    if (!parcel) {
-      throw new NotFoundException('No parcel record found matching the search criteria.')
-    }
+      if (!parcel) {
+        throw new NotFoundException(
+          'No parcel record found matching the search criteria.',
+        );
+      }
 
-    const latestInspection = parcel.inspectionLogs[0] ?? null
-    const ownership = parcel.ownershipRecords
+      const latestInspection = parcel.inspectionLogs[0] ?? null;
+      const ownership = parcel.ownershipRecords;
 
-    return {
-      reportType: 'LAND_SEARCH_REPORT',
-      generatedAt: new Date().toISOString(),
-      parcel: {
-        id: parcel.id,
-        parcelNumber: parcel.parcelNumber,
-        size: parcel.Size,
-        county: parcel.county,
-        tenure: parcel.tenure,
-        coordinates: {
-          lat: parcel.lat,
-          lng: parcel.log,
+      return {
+        reportType: 'LAND_SEARCH_REPORT',
+        generatedAt: new Date().toISOString(),
+        parcel: {
+          id: parcel.id,
+          parcelNumber: parcel.parcelNumber,
+          size: parcel.Size,
+          county: parcel.county,
+          tenure: parcel.tenure,
+          coordinates: {
+            lat: parcel.lat,
+            lng: parcel.log,
+          },
+          isActive: parcel.isActive,
+          originParcel: parcel.parcelOrigin
+            ? {
+                id: parcel.parcelOrigin.id,
+                parcelNumber: parcel.parcelOrigin.parcelNumber,
+                size: parcel.parcelOrigin.Size,
+                county: parcel.parcelOrigin.county,
+              }
+            : null,
         },
-        isActive: parcel.isActive,
-        originParcel: parcel.parcelOrigin
+        ownership: ownership
           ? {
-              id: parcel.parcelOrigin.id,
-              parcelNumber: parcel.parcelOrigin.parcelNumber,
-              size: parcel.parcelOrigin.Size,
-              county: parcel.parcelOrigin.county,
+              titleNumber: ownership.titleNumber,
+              titleVersionNumber: ownership.titleVersionNumber,
+              registeredAt: ownership.registeredAt,
+              ledgerReference: ownership.legerRefernce,
+              blockchainRecord: ownership.blockchainRecord,
+              sha256: ownership.sha256,
+              owner: ownership.landOwner,
+              lastUpdatedBy: ownership.updateBy,
             }
           : null,
-      },
-      ownership: ownership
-        ? {
-            titleNumber: ownership.titleNumber,
-            titleVersionNumber: ownership.titleVersionNumber,
-            registeredAt: ownership.registeredAt,
-            ledgerReference: ownership.legerRefernce,
-            blockchainRecord: ownership.blockchainRecord,
-            sha256: ownership.sha256,
-            owner: ownership.landOwner,
-            lastUpdatedBy: ownership.updateBy,
-          }
-        : null,
-      integrity: latestInspection
-        ? {
-            verdict: latestInspection.verdict,
-            checkedAt: latestInspection.checkedAt,
-            changedFields: latestInspection.changedFeilds,
-            digest: latestInspection.digest,
-          }
-        : null,
-      recentTransactions: parcel.transactionHistories.map(tx => ({
-        id: tx.id,
-        reference: tx.refrerence,
-        transactionType: tx.transactionType,
-        stage: tx.stage,
-        action: tx.action,
-        cost: tx.cost,
-        fromOwner: tx.landOwner.name,
-        toBuyer: tx.buyer.name,
-        createdAt: tx.createdAt,
-      })),
+        integrity: latestInspection
+          ? {
+              verdict: latestInspection.verdict,
+              checkedAt: latestInspection.checkedAt,
+              changedFields: latestInspection.changedFeilds,
+              digest: latestInspection.digest,
+            }
+          : null,
+        recentTransactions: parcel.transactionHistories.map((tx) => ({
+          id: tx.id,
+          reference: tx.refrerence,
+          transactionType: tx.transactionType,
+          stage: tx.stage,
+          action: tx.action,
+          cost: tx.cost,
+          fromOwner: tx.landOwner.name,
+          toBuyer: tx.buyer.name,
+          createdAt: tx.createdAt,
+        })),
+      };
+    } catch (err) {
+      console.error('Error generating land search report:', err);
+      throw new BadRequestException('Failed to generate land search report.');
     }
-  } catch (err) {
-    console.error('Error generating land search report:', err)
-    throw new BadRequestException('Failed to generate land search report.');
   }
-}
 
-async TrasferHistory (rawParcel: string){
-  try {
-    // const rawRef = typeof req.query.reference === 'string' ? req.query.reference.trim() : ''
-    // const rawParcel = typeof req.query.parcelNumber === 'string' ? req.query.parcelNumber.trim().toUpperCase() : ''
+  async TrasferHistory(rawParcel: string) {
+    try {
+      // const rawRef = typeof req.query.reference === 'string' ? req.query.reference.trim() : ''
+      // const rawParcel = typeof req.query.parcelNumber === 'string' ? req.query.parcelNumber.trim().toUpperCase() : ''
 
-    if (rawParcel = "") {
-      throw new BadRequestException('Provide either reference or parcelNumber query parameter.')
-    }
+      if ((rawParcel = '')) {
+        throw new BadRequestException(
+          'Provide either reference or parcelNumber query parameter.',
+        );
+      }
 
-    const transfer = await this.prisma.transactionHistory.findFirst({
-      where: { landparcel: { parcelNumber: { equals: rawParcel, mode: 'insensitive' } } },
-      orderBy: { createdAt: 'desc' },
-      include: {
-        landparcel: {
-          include: {
-            ownershipRecords: {
-              select: {
-                titleNumber: true,
-                titleVersionNumber: true,
-                sha256: true,
-                legerRefernce: true,
+      const transfer = await this.prisma.transactionHistory.findFirst({
+        where: {
+          landparcel: {
+            parcelNumber: { equals: rawParcel, mode: 'insensitive' },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        include: {
+          landparcel: {
+            include: {
+              ownershipRecords: {
+                select: {
+                  titleNumber: true,
+                  titleVersionNumber: true,
+                  sha256: true,
+                  legerRefernce: true,
+                },
+              },
+            },
+          },
+          landOwner: {
+            select: {
+              id: true,
+              name: true,
+              registration: true,
+              phoneNumber: true,
+            },
+          },
+          buyer: {
+            select: {
+              id: true,
+              name: true,
+              registration: true,
+              phoneNumber: true,
+            },
+          },
+          actor: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              role: true,
+            },
+          },
+          transferDocuments: {
+            where: { isDeleted: false },
+            orderBy: { createdAt: 'desc' },
+            select: {
+              id: true,
+              documentType: true,
+              fileName: true,
+              documentHash: true,
+              createdAt: true,
+            },
+          },
+          requestLogs: {
+            orderBy: { createdAt: 'desc' },
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                  role: true,
+                },
               },
             },
           },
         },
-        landOwner: {
-          select: {
-            id: true,
-            name: true,
-            registration: true,
-            phoneNumber: true,
-          },
+      });
+
+      if (!transfer) {
+        throw new BadRequestException(
+          'No transfer record found for the given reference or parcel.',
+        );
+      }
+
+      return {
+        reportType: 'TRANSFER_REPORT',
+        generatedAt: new Date().toISOString(),
+        transfer: {
+          id: transfer.id,
+          reference: transfer.refrerence,
+          transactionType: transfer.transactionType,
+          stage: transfer.stage,
+          action: transfer.action,
+          cost: transfer.cost,
+          createdAt: transfer.createdAt,
+          updatedAt: transfer.updateAt,
         },
-        buyer: {
-          select: {
-            id: true,
-            name: true,
-            registration: true,
-            phoneNumber: true,
-          },
+        parcel: {
+          id: transfer.landparcel.id,
+          parcelNumber: transfer.landparcel.parcelNumber,
+          size: transfer.landparcel.Size,
+          county: transfer.landparcel.county,
+          tenure: transfer.landparcel.tenure,
+          isActive: transfer.landparcel.isActive,
+          title: transfer.landparcel.ownershipRecords,
         },
-        actor: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            role: true,
-          },
+        parties: {
+          transferor: transfer.landOwner,
+          transferee: transfer.buyer,
+          initiatedBy: transfer.actor,
         },
-        transferDocuments: {
-          where: { isDeleted: false },
-          orderBy: { createdAt: 'desc' },
-          select: {
-            id: true,
-            documentType: true,
-            fileName: true,
-            documentHash: true,
-            createdAt: true,
-          },
-        },
-        requestLogs: {
-          orderBy: { createdAt: 'desc' },
-          include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                role: true,
+        documents: transfer.transferDocuments,
+        consentAndRequests: transfer.requestLogs.map((log) => ({
+          id: log.id,
+          requestId: log.requestId,
+          status: log.status, // true = approved, false = rejected, null = pending
+          requestedBy: log.user,
+          createdAt: log.createdAt,
+          updatedAt: log.updateat,
+        })),
+      };
+    } catch (err) {
+      console.error('Error generating transfer report:', err);
+      throw new BadRequestException('Failed to generate transfer report.');
+    }
+  }
+
+  async RegistarApproval(data: any) {
+    try {
+      const result = await this.prisma.$transaction(
+        async (tx) => {
+          await tx.requestLogs.update({
+            where: {
+              id: data.data.requestId,
+            },
+            data: {
+              status: data.data.rejected,
+            },
+          });
+          if (data.data.rejected) {
+            await tx.transactionHistory.update({
+              where: {
+                id: data.data.transferId,
+              },
+              data: {
+                stage: 'Rejected By Registar',
+              },
+            });
+            return 'Rejected';
+          }
+
+          const oldRecord = await tx.transactionHistory.update({
+            where: {
+              id: data.data.transferId,
+            },
+            data: {
+              stage: 'Approved & Complete',
+            },
+            select: {
+              landparcel: {
+                select: {
+                  id: true,
+                  county: true,
+                  Size: true,
+                  parcelNumber: true,
+                  tenure: true,
+                  ownershipRecords: {
+                    select: {
+                      registeredAt: true,
+                      titleVersionNumber: true,
+                      landOwner: {
+                        select: {
+                          id: true,
+                          name: true,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              buyerId: true,
+              buyer: {
+                select: {
+                  name: true,
+                },
               },
             },
-          },
+          });
+
+          // old record hash
+          const oldHash = this.computeCanonicalDigest({
+            county: oldRecord.landparcel.county,
+            owner: oldRecord.landparcel.ownershipRecords?.landOwner.name ?? '',
+            parcelNumber: oldRecord.landparcel.parcelNumber,
+            size: String(oldRecord.landparcel.Size),
+            tenure: oldRecord.landparcel.tenure,
+            titleVersion: String(
+              oldRecord.landparcel.ownershipRecords?.titleVersionNumber,
+            ),
+          });
+
+          // new ownership
+          const newParcel = 'KJD/LOI/' + new Date().getMilliseconds();
+          const newRecord = await tx.ownershipRecords.create({
+            data: {
+              id: randomUUID(),
+              blockchainRecord: newParcel,
+              createdAt: new Date().toISOString(),
+              legerRefernce: '',
+              registeredAt:
+                oldRecord.landparcel.ownershipRecords?.registeredAt ?? '',
+              sha256: this.computeCanonicalDigest({
+                county: oldRecord.landparcel.county,
+                owner: oldRecord.buyer.name,
+                parcelNumber: newParcel,
+                size: String(oldRecord.landparcel.Size),
+                tenure: oldRecord.landparcel.tenure,
+                titleVersion: String(
+                  oldRecord.landparcel.ownershipRecords?.titleVersionNumber ??
+                    0 + 1,
+                ),
+              }),
+              titleNumber: newParcel,
+              titleVersionNumber:
+                oldRecord.landparcel.ownershipRecords?.titleVersionNumber ??
+                0 + 1,
+              updateAt: new Date().toISOString(),
+              landOwnerId: oldRecord.buyerId,
+              landParcelId: oldRecord.landparcel.id,
+            },
+            select: {
+              sha256: true,
+              createdAt: true,
+              updateAt: true,
+              titleVersionNumber: true,
+              landParcel: {
+                select: {
+                  county: true,
+                  Size: true,
+                  tenure: true,
+                },
+              },
+              landOwner: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          });
+
+
+
+          // new RecordHash
+          const newRecordHash = this.computeCanonicalDigest({
+            county: newRecord.landParcel.county,
+            owner: newRecord.landOwner.name,
+            parcelNumber: newParcel,
+            size: String(newRecord.landParcel.Size),
+            tenure: newRecord.landParcel.tenure,
+            titleVersion: String(newRecord.titleVersionNumber),
+          });
+
+          await this.fabric.approveTransfer(
+            data.data.transferId,
+            oldHash,
+            newParcel,
+            newRecordHash,
+            newRecord.landOwner.name,
+            String(newRecord.landParcel.Size),
+            newRecord.landParcel.tenure,
+          );
+          return "Transfer completed"
         },
-      },
-    })
-
-    if (!transfer) {
-      throw new BadRequestException('No transfer record found for the given reference or parcel.')
+        {
+          maxWait: 10000,
+          timeout: 30000,
+        },
+      );
+      return result;
+    } catch (e) {
+      console.log(e);
+      throw new BadRequestException('Transfer not completed');
     }
-
-    return {
-      reportType: 'TRANSFER_REPORT',
-      generatedAt: new Date().toISOString(),
-      transfer: {
-        id: transfer.id,
-        reference: transfer.refrerence,
-        transactionType: transfer.transactionType,
-        stage: transfer.stage,
-        action: transfer.action,
-        cost: transfer.cost,
-        createdAt: transfer.createdAt,
-        updatedAt: transfer.updateAt,
-      },
-      parcel: {
-        id: transfer.landparcel.id,
-        parcelNumber: transfer.landparcel.parcelNumber,
-        size: transfer.landparcel.Size,
-        county: transfer.landparcel.county,
-        tenure: transfer.landparcel.tenure,
-        isActive: transfer.landparcel.isActive,
-        title: transfer.landparcel.ownershipRecords,
-      },
-      parties: {
-        transferor: transfer.landOwner,
-        transferee: transfer.buyer,
-        initiatedBy: transfer.actor,
-      },
-      documents: transfer.transferDocuments,
-      consentAndRequests: transfer.requestLogs.map(log => ({
-        id: log.id,
-        requestId: log.requestId,
-        status: log.status, // true = approved, false = rejected, null = pending
-        requestedBy: log.user,
-        createdAt: log.createdAt,
-        updatedAt: log.updateat,
-      })),
-    }
-  } catch (err) {
-    console.error('Error generating transfer report:', err)
-    throw new BadRequestException('Failed to generate transfer report.')
   }
-}
 
   sha256(value: string): string {
     return createHash('sha256').update(value, 'utf8').digest('hex');
