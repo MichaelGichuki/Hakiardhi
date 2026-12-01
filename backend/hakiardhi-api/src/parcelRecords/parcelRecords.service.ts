@@ -17,6 +17,7 @@ import { FabricService } from '../fabric/fabric.service.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { AuthService } from '../auth/auth.service.js';
 import { Request } from '../commandCenter/commmandCenter.types.js';
+import bcrypt from 'bcryptjs';
 
 @Injectable()
 export class ParcelRecordsService {
@@ -239,6 +240,12 @@ export class ParcelRecordsService {
     return document;
   }
 
+    async hashPassword(password: string): Promise<string> {
+      const salt = await bcrypt.genSalt(10);
+      const hash = await bcrypt.hash(password, salt);
+      return hash;
+    }
+
   async Transfer(data: InitiatedTransferResult, sesseionId: string) {
     try {
       // Get actor before opening the transaction
@@ -271,6 +278,18 @@ export class ParcelRecordsService {
               },
               select: {
                 id: true,
+              },
+            });
+            // create user record for the buyer
+            const pass = await this.hashPassword("1234")
+            await tx.user.create({
+              data: {
+                id: landowner.id,
+                createdAt: new Date().toISOString(),
+                email: data.buyerName.replace(/\s+/g, '').toLowerCase() + '@hakiardhi.com', // Generate email from buyer's name
+                name: data.buyerName,
+                role: 'LandOwner',
+                password:  pass, // Hash the buyer's ID as password
               },
             });
 

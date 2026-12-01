@@ -49,7 +49,7 @@ export class AuthController {
 
     res.cookie(COOKIE_NAME, result.refreshToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'local',
+      secure: true,
       sameSite: 'none', // Use 'lax' if frontend and API are same-site
       maxAge: 7 * 24 * 60 * 60 * 1000,
       path: '/',
