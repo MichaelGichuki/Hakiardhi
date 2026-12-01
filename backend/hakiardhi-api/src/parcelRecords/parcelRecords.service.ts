@@ -348,7 +348,14 @@ export class ParcelRecordsService {
             result.transId,
             result.parcelId,
             result.titleVersion,
-            result.sha,
+            this.computeCanonicalDigest({
+              county: data.parcel.county,
+              owner: data.parcel.ownerName,
+              parcelNumber: data.parcel.parcelNumber,
+              size: String(data.parcel.size),
+              tenure: data.parcel.tenure,
+              titleVersion: data.parcel.titleVersion,
+            }),
             this.sha256(result.buyerId),
           );
         },
@@ -416,6 +423,8 @@ export class ParcelRecordsService {
     for (let index = 0; index < records.length; index++) {
       await this.Initialtitle(records[index].landParcel.parcelNumber);
     }
+
+    return "Completed";
   }
 
   async GetBlockchainTitleRecord(id: string) {

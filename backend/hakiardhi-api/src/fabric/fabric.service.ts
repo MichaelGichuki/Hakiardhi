@@ -417,7 +417,7 @@ export class FabricService
     transferId: string,
     parcelId: string,
     ownershipVersion: string,
-    sourceRecordHash: string,
+    ownerIdHash: string,
     newOwnerReferenceHash: string,
   ): Promise<any> {
 
@@ -427,7 +427,7 @@ export class FabricService
         transferId,
         parcelId,
         ownershipVersion,
-        sourceRecordHash,
+        ownerIdHash,
         newOwnerReferenceHash,
       );
 
