@@ -321,6 +321,7 @@ export class ParcelRecordsService {
           );
 
           // 4. Create request logs
+          const requestId = 'RQ-L-' + new Date().getMilliseconds();
           await tx.requestLogs.createMany({
             data: [
               {
@@ -330,7 +331,7 @@ export class ParcelRecordsService {
                 updateat: new Date(),
                 status: null,
                 userId: data.parcel.ownerId,
-                requestId: transaction.id,
+                requestId: requestId,
               },
             ],
           });
@@ -484,10 +485,126 @@ export class ParcelRecordsService {
             });
             return 'Rejected';
           }
+
+          await tx.transactionHistory.update({
+            where: {
+              id: data.data.transferId,
+            },
+            data: {
+              stage: 'Pending Approval By verification Officer',
+            },
+          });
+          // Add verification request
+          const verificationOfficerId = (
+            await tx.user.findFirst({
+              where: {
+                role: 'VerificationOfficer',
+              },
+              select: {
+                id: true,
+              },
+            })
+          )?.id;
+          if (verificationOfficerId == undefined)
+            throw new BadRequestException('Verfication noot found');
+
+          const requestId = 'RQ-L-' + new Date().getMilliseconds();
+          await tx.requestLogs.createMany({
+            data: [
+              {
+                createdAt: new Date(),
+                transactionId: data.data.transferId,
+                id: randomUUID(),
+                updateat: new Date(),
+                status: null,
+                userId: verificationOfficerId,
+                requestId: requestId,
+              },
+            ],
+          });
+
           return await this.fabric.confirmTransfer(
             data.data.transferId,
             data.data.rejected,
             'WEB_PORTAL',
+          );
+        },
+        {
+          maxWait: 10000,
+          timeout: 30000,
+        },
+      );
+      return result;
+    } catch (e) {
+      console.log(e);
+      throw new BadRequestException('Transfer not completed');
+    }
+  }
+
+  async VerificationOfficerApproveTransfer(data: any) {
+    try {
+      const result = await this.prisma.$transaction(
+        async (tx) => {
+          await tx.requestLogs.update({
+            where: {
+              id: data.data.requestId,
+            },
+            data: {
+              status: data.data.rejected,
+            },
+          });
+          if (data.data.rejected) {
+            await tx.transactionHistory.update({
+              where: {
+                id: data.data.transferId,
+              },
+              data: {
+                stage: 'Rejected By Verification Officer',
+              },
+            });
+            return 'Rejected';
+          }
+
+          await tx.transactionHistory.update({
+            where: {
+              id: data.data.transferId,
+            },
+            data: {
+              stage: 'Pending Approval By Registar',
+            },
+          });
+          // Add Registrar request
+          const verificationOfficerId = (
+            await tx.user.findFirst({
+              where: {
+                role: 'Registar',
+              },
+              select: {
+                id: true,
+              },
+            })
+          )?.id;
+          if (verificationOfficerId == undefined)
+            throw new BadRequestException('Verfication noot found');
+
+          const requestId = 'RQ-L-' + new Date().getMilliseconds();
+          await tx.requestLogs.createMany({
+            data: [
+              {
+                createdAt: new Date(),
+                transactionId: data.data.transferId,
+                id: randomUUID(),
+                updateat: new Date(),
+                status: null,
+                userId: verificationOfficerId,
+                requestId: requestId,
+              },
+            ],
+          });
+
+          return await this.fabric.verifyTransfer(
+            data.data.transferId,
+            "Verified Docs"
           );
         },
         {
@@ -1041,8 +1158,6 @@ export class ParcelRecordsService {
             },
           });
 
-
-
           // new RecordHash
           const newRecordHash = this.computeCanonicalDigest({
             county: newRecord.landParcel.county,
@@ -1062,7 +1177,7 @@ export class ParcelRecordsService {
             String(newRecord.landParcel.Size),
             newRecord.landParcel.tenure,
           );
-          return "Transfer completed"
+          return 'Transfer completed';
         },
         {
           maxWait: 10000,

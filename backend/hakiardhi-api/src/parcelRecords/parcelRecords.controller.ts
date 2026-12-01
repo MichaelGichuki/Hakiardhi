@@ -97,6 +97,13 @@ export class ParcelRecordsController {
   ) {
     await this.parcelService.RegistarApproval(data);
   }
+  
+  @Post('/verification-Officer-approval')
+  async verificationOfficerApproval(
+    @Body() data: LandlorAprovalDto,
+  ) {
+    await this.parcelService.VerificationOfficerApproveTransfer(data);
+  }
 
   @Get('/sync')
   async syncRecord(){

@@ -42,6 +42,14 @@ export const parcelRecords = {
     api.post("/parcelRecords/landowner-approval", {
       data: data
     }),
+  registrarAproval: (data: LandlorAprovalDto) =>
+    api.post("/parcelRecords/registrar-approval", {
+      data: data
+    }),
+  verificationOfficerAproval: (data: LandlorAprovalDto) =>
+    api.post("/parcelRecords/verification-Officer-approval", {
+      data: data
+    }),
   transferRequest: () =>
     api.get<Request[]>("/parcelRecords/request"),
   getSeatch: (id: string) =>

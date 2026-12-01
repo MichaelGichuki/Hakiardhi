@@ -9,14 +9,17 @@ import { commandService } from "../service/commonService";
 import { useDebounce } from "../app/hooks";
 import { formatDate } from "../app/utils";
 import { parcelRecords } from "../service/parcels";
+import { useSelector } from "react-redux";
+import type { Role } from "../types/auth.types";
 
 export function AuditPage() {
 
   const [auditQuery, setAuditQuery] = useState("");
-  const [transactions, setTransactions] =  useState<TransactionHistory[]>([])
   const debouncedSearch = useDebounce(auditQuery, 100);
   const [loading, setLoading] = useState<boolean>(false);
   const [loadingRject, setloadingRject] = useState<boolean>(false);
+  const user = useSelector((state: any) => state.auth.user)
+  const [transactions, setTransactions] =  useState<TransactionHistory[]>([])
   const [decision, setDecision] = useState<
     "approved" | "rejected" | null
   >(null); 
@@ -37,7 +40,22 @@ export function AuditPage() {
         } else{
           setLoading(true)
         }
-        await parcelRecords.landownerAprove(data);
+        switch (user.role as Role){
+          case "Admin":
+          case "LandOwner":
+            await parcelRecords.landownerAprove(data);
+          break;
+          case "Registar":
+            await parcelRecords.registrarAproval(data);
+            break;
+          case "VerificationOfficer":    
+              await parcelRecords.verificationOfficerAproval(data);
+          break;
+          case "LandOfficer":
+        }
+
+
+        
         if(data.rejected){
           setDecision("rejected")
         } else{

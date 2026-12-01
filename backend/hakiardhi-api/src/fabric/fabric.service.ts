@@ -475,12 +475,14 @@ export class FabricService
 
   async verifyTransfer(
     transferId: string,
+    notes: string,
   ): Promise<any> {
 
     await this.verificationOfficerContract
       .submitTransaction(
-        'VerifyTransfer',
+        'verifyDocuments',
         transferId,
+        notes
       );
 
     return {

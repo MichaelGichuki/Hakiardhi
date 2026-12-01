@@ -163,6 +163,7 @@ export class FabricController {
   ) {
     return this.fabricService.verifyTransfer(
       transferId,
+      "Some"
     );
   }
 
