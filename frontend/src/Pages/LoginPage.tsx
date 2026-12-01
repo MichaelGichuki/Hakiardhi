@@ -35,6 +35,7 @@ export function LoginPage({
         email: identity,
         password: pin,
       });
+      localStorage.setItem("accessToken", res.data.accessToken);
       dispatch(loginComplete(res.data.user))
       switch(res.data.user.role){
         case "Admin":
