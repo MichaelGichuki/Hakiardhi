@@ -118,7 +118,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
 
     ports:
-      - "8051:7051"
+      - "8051:8051"
 
     networks:
       - hakiardhi
@@ -155,7 +155,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
 
     ports:
-      - "9051:7051"
+      - "9051:9051"
 
     networks:
       - hakiardhi
@@ -192,7 +192,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
 
     ports:
-      - "10051:7051"
+      - "10051:10051"
 
     networks:
       - hakiardhi

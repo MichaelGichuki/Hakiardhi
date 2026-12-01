@@ -107,7 +107,7 @@ export class ParcelRecordsController {
 
   @Get('/sync')
   async syncRecord(){
-    await this.parcelService.SyncToBlockchain()
+    return await this.parcelService.SyncToBlockchain()
   }
 
   @Post('/create-parcel')

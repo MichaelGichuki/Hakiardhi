@@ -501,7 +501,6 @@ export class FabricService
 
   async approveTransfer(
     transferId: string,
-    completedRecordHash: string,
     newTitleNumber: string,
     newRecordHash: string,
      owner: string,
@@ -515,7 +514,6 @@ export class FabricService
         transferId,
         newTitleNumber,
         newRecordHash,
-        completedRecordHash,
         owner,
         size,
         tenure,

@@ -534,7 +534,7 @@ export class ParcelRecordsService {
 
           return await this.fabric.confirmTransfer(
             data.data.transferId,
-            data.data.rejected,
+            !data.data.rejected,
             'WEB_PORTAL',
           );
         },
@@ -1085,6 +1085,7 @@ export class ParcelRecordsService {
                   tenure: true,
                   ownershipRecords: {
                     select: {
+                      id: true,
                       registeredAt: true,
                       titleVersionNumber: true,
                       landOwner: {
@@ -1117,6 +1118,15 @@ export class ParcelRecordsService {
               oldRecord.landparcel.ownershipRecords?.titleVersionNumber,
             ),
           });
+
+          console.log(oldRecord)
+
+          // delete old ownership
+          await tx.ownershipRecords.delete({
+            where: {
+              id: oldRecord.landparcel.ownershipRecords?.id
+            }
+          })
 
           // new ownership
           const newParcel = 'KJD/LOI/' + new Date().getMilliseconds();
@@ -1179,7 +1189,6 @@ export class ParcelRecordsService {
 
           await this.fabric.approveTransfer(
             data.data.transferId,
-            oldHash,
             newParcel,
             newRecordHash,
             newRecord.landOwner.name,
