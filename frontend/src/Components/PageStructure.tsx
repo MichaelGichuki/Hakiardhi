@@ -5,6 +5,7 @@ import {
   ClipboardList,
   FileText,
   LayoutDashboard,
+  LogOut,
   Menu,
   ScrollText,
   Search,
@@ -61,7 +62,11 @@ export default function PageStructure({
           label: "Digital Title",
           icon: FileText,
         },
-        { id: "land-search-report" as Page, label: "Land Search Report", icon: ScrollText },
+        {
+          id: "land-search-report" as Page,
+          label: "Land Search Report",
+          icon: ScrollText,
+        },
         { id: "ussd" as Page, label: "USSD Simulator", icon: Smartphone },
       ],
     },
@@ -89,7 +94,7 @@ export default function PageStructure({
         },
       ],
     },
-        {
+    {
       label: "Verification Officer",
       role: "VerificationOfficer",
       items: [
@@ -162,22 +167,28 @@ export default function PageStructure({
     certificate: "Digital Title",
     audit: "Immutable Audit Trail",
     login: "Secure Authentication",
-    transfer: "Tranfer Land parcel"
+    transfer: "Tranfer Land parcel",
   };
 
-   const path = useLocation();
+  const path = useLocation();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [page, setPage] = useState<Page>("dashboard");
   const navigate = useNavigate();
-  const role = useSelector((state: any) => state.auth.user?.role)
+  const role = useSelector((state: any) => state.auth.user?.role);
   const user: User | undefined = useSelector((state: any) => state.auth.user);
-  const group: NavGroup | undefined = navGroups.find((v: NavGroup) => v.role == role)
+  const group: NavGroup | undefined = navGroups.find(
+    (v: NavGroup) => v.role == role,
+  );
+
+  const handleLogout = () => {
+    navigate("/", { replace: true });
+  };
 
   const go = (next: Page) => {
     setPage(next);
     setMobileOpen(false);
-    navigate(`/${next}`);    
+    navigate(`/${next}`);
   };
 
   return (
@@ -246,22 +257,39 @@ export default function PageStructure({
         </aside>
         <main className="main-area">
           <header className="topbar">
-            <button className="mobile-menu" onClick={() => setMobileOpen(true)}>
+            <button
+              type="button"
+              className="mobile-menu"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+            >
               <Menu size={20} />
             </button>
+
             <div className="crumb">
-              Republic of Kenya <span>/</span> {pageTitles[path.pathname.replace("/", "") as Page] ?? ""}
+              Republic of Kenya <span>/</span>{" "}
+              {pageTitles[path.pathname.replace("/", "") as Page] ?? ""}
             </div>
+
             <div className="topbar-right">
               <Badge tone="green">● Network online</Badge>
               <span className="officer-name">{user?.name}</span>
-              <div className="avatar">{user?.name[0] ?? ""}</div>
+              <div className="avatar">{user?.name?.[0] ?? ""}</div>
+              <button
+                type="button"
+                className="logout-btn"
+                onClick={handleLogout}
+                title="Log out"
+                aria-label="Log out"
+              >
+                <LogOut size={16} />
+                <span>Logout</span>
+              </button>
             </div>
           </header>
           <div className="content">{children}</div>
           <footer className="app-footer">
             HAKIARDHI · NATIONAL LAND REGISTRY PROTOTYPE · SYNTHETIC
-            DEMONSTRATION DATA
           </footer>
         </main>
       </div>
