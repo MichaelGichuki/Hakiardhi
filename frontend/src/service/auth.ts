@@ -15,7 +15,7 @@ export const authApi = {
 
   toggleActive: (userId: string) => api.post(`/auth/toggle-active/${userId}`),
 
-  getAllUsers: () => api.get<SystemUser[]>("/auth/all-users"),
+  getAllUsers: (query: { search?: string; role?: string }) => api.get<SystemUser[]>("/auth/all-users", { params: query }),
 
   createUser: (userData: Omit<SystemUser, 'id' | 'createdAt'>) => api.post("/auth/create-user", userData),
 };

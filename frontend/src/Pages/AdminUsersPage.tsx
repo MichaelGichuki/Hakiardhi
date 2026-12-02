@@ -45,9 +45,9 @@ export const AdminUsersPage: React.FC = () => {
     setStatusMessage(`Updated role for ${userId} to ${ROLE_LABELS[newRole]}.`);
   };
 
-  const fetchUsers = async () => {
+  const fetchUsers = async (query: { search?: string; role?: string }) => {
     try {
-      const response = await authApi.getAllUsers();
+      const response = await authApi.getAllUsers(query);
       setUsers(response.data);
     } catch (e) {
       console.log(e);
@@ -81,8 +81,8 @@ export const AdminUsersPage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    fetchUsers({search, role: roleFilter});
+  }, [search, roleFilter]);
 
   return (
     <div className="page-content">
