@@ -21,6 +21,8 @@ export const parcelRecords = {
     }),
   getParcels: (id: string) =>
     api.get<ParcelDetailsDto>(`/parcelRecords/${encodeURIComponent(id)}`),
+  getParcelTitle: (id: string) =>
+    api.get<ParcelDetailsDto>(`/parcelRecords/title/${encodeURIComponent(id)}`),
   uploadSupportDocuments: (type: string, data: FormData) =>
     api.post<Uploadresponse>(`/parcelRecords/upload-support`, data, {
       headers: {

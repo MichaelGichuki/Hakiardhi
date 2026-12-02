@@ -116,3 +116,37 @@ export type LandlorAprovalDto = {
   rejected: boolean;
   method: 'WEB_PORTAL' | 'USSD'
 }
+export interface TamperFieldDiff {
+  field: string;
+  blockchainValue: string | number;
+  dbValue: string | number;
+}
+
+export interface ValidateTamperDetails {
+  isTampered: boolean;
+  mismatchedFields: TamperFieldDiff[];
+  anchorRecord: {
+    anchoredSha256: string;
+    county: string;
+    lastVerified: string;
+    owner: string;
+    parcelNumber: string;
+    registrationArea: string;
+    size: string;
+    tenure: string;
+    titleVersion: number;
+    txId: string;
+  };
+  bdRecord: {
+    anchoredSha256: string;
+    county: string;
+    lastVerified: string;
+    owner: string;
+    parcelNumber: string;
+    registrationArea: string;
+    size: string;
+    tenure: string;
+    titleVersion: number;
+    txId: string;
+  };
+}

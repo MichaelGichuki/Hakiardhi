@@ -11,7 +11,9 @@ import {
   LandlorAprovalDto,
   ParcelDetailsDto,
   parcelDto,
+  TamperFieldDiff,
   ValidateTamper,
+  ValidateTamperDetails,
 } from './parcelrecords.types.js';
 import { FabricService } from '../fabric/fabric.service.js';
 import { createHash, randomUUID } from 'node:crypto';
@@ -110,6 +112,14 @@ export class ParcelRecordsService {
     );
 
     return result;
+  }
+
+  async GenerateTitlte(id: string) {
+    const isTamper = await this.IsTampered(id);
+    if (isTamper.isTampered) {
+      throw new BadRequestException('Record is tampered, cannot generate title');
+    }
+    return await this.GetParcelRecord(id);
   }
 
   async GetParcelRecord(id: string): Promise<ParcelDetailsDto> {
@@ -460,8 +470,6 @@ export class ParcelRecordsService {
     const dbRecord = await this.GetParcelRecord(id);
     const blockchainRecord = await this.fabric.getTitleDetails(id);
 
-    console.log(blockchainRecord);
-
     return {
       anchorRecord: {
         anchoredSha256: blockchainRecord.recordHash,
@@ -487,6 +495,76 @@ export class ParcelRecordsService {
         titleVersion: dbRecord.titleVersion,
         txId: '',
       },
+    };
+  }
+
+  async IsTampered(id: string): Promise<ValidateTamperDetails> {
+    const dbRecord = await this.GetParcelRecord(id);
+    const blockchainRecord = await this.fabric.getTitleDetails(id);
+
+    const anchorRecord = {
+      anchoredSha256: blockchainRecord.recordHash ?? '',
+      county: blockchainRecord.county ?? '',
+      lastVerified: '',
+      owner: blockchainRecord.owner ?? '',
+      parcelNumber: blockchainRecord.parcelNumber ?? '',
+      registrationArea: blockchainRecord.county ?? '',
+      size: String(blockchainRecord.size ?? ''),
+      tenure: blockchainRecord.tenuer ?? blockchainRecord.tenure ?? '',
+      titleVersion: Number(blockchainRecord.version ?? 0),
+      txId: '',
+    };
+
+    const bdRecord = {
+      anchoredSha256: dbRecord.Sha ?? '',
+      county: dbRecord.county ?? '',
+      lastVerified: '',
+      owner: dbRecord.ownerName ?? '',
+      parcelNumber: dbRecord.parcelNumber ?? '',
+      registrationArea: dbRecord.county ?? '',
+      size: String(dbRecord.size ?? ''),
+      tenure: dbRecord.tenure ?? '',
+      titleVersion: Number(dbRecord.titleVersion ?? 0),
+      txId: '',
+    };
+
+    // Exclude metadata fields that are empty/non-comparable here
+    const fieldsToCompare: Array<keyof typeof anchorRecord> = [
+      'anchoredSha256',
+      'county',
+      'owner',
+      'parcelNumber',
+      'registrationArea',
+      'size',
+      'tenure',
+      'titleVersion',
+    ];
+
+    const mismatchedFields: TamperFieldDiff[] = [];
+
+    for (const field of fieldsToCompare) {
+      const chainVal = anchorRecord[field];
+      const dbVal = bdRecord[field];
+
+      const normalizedChain =
+        typeof chainVal === 'string' ? chainVal.trim() : chainVal;
+      const normalizedDb =
+        typeof dbVal === 'string' ? dbVal.trim() : dbVal;
+
+      if (normalizedChain !== normalizedDb) {
+        mismatchedFields.push({
+          field,
+          blockchainValue: chainVal,
+          dbValue: dbVal,
+        });
+      }
+    }
+
+    return {
+      isTampered: mismatchedFields.length > 0,
+      mismatchedFields,
+      anchorRecord,
+      bdRecord,
     };
   }
 

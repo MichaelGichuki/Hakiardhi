@@ -1,4 +1,4 @@
-import { Landmark, Printer, Search } from "lucide-react";
+import { AlertTriangle, Landmark, Printer, Search } from "lucide-react";
 import { PageHeading } from "../Components/PageHeading";
 import { Badge } from "../Components/Badge";
 import { useEffect, useState } from "react";
@@ -6,12 +6,13 @@ import { Card } from "../Components/Card";
 import type { ParcelDetailsDto, parcelDto } from "../types/parcels.type";
 import { parcelRecords } from "../service/parcels";
 import { useDebounce } from "../app/hooks";
+import type { AxiosError } from "axios";
 
 export function CertificatePage() {
   const [copied, setCopied] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchError, setSearchError] = useState("");
+  const [error, setError] = useState<string | undefined>(undefined);
   const [selected, selectParcel] = useState("");
   const [parcel, setParcel] = useState<ParcelDetailsDto | undefined>();
   const [list, setList] = useState<parcelDto[]>([]);
@@ -24,14 +25,19 @@ export function CertificatePage() {
     } catch {}
   };
 
-    const getParcel = async (id: string) => {
-    try{
-      const res = await parcelRecords.getParcels(id);
+  const getParcel = async (id: string) => {
+    try {
+      const res = await parcelRecords.getParcelTitle(id);
       setParcel(res.data);
-    } catch{
-
+    } catch (e) {
+      const p = e as AxiosError;
+      if (p.response?.status === 500) {
+        setError("An internal server error occurred.");
+      } else{
+        setError((p.response?.data as { message?: string } | undefined)?.message);
+      }
     }
-   }
+  };
 
   useEffect(() => {
     if (!debouncedSearch.trim()) return;
@@ -69,7 +75,7 @@ export function CertificatePage() {
             className="btn primary"
             onClick={() => {
               selectParcel(searchQuery);
-              getParcel(searchQuery)
+              getParcel(searchQuery);
             }}
           >
             <Search size={14} /> {isSearching ? "Fetching..." : "Search"}
@@ -91,6 +97,14 @@ export function CertificatePage() {
           })}
         </div>
       </Card>
+
+      {error && (
+        <div className="tamper-alert" role="alert">
+          <div>
+            <AlertTriangle size={24} /> ERROR: {error}
+          </div>
+        </div>
+      )}
 
       {parcel && (
         <div className="certificate-wrap section-gap" id="print-certificate">

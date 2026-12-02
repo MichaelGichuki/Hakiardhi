@@ -142,8 +142,13 @@ export class ParcelRecordsController {
     return this.parcelService.TrasferHistory(id);
   }
 
-  @Get(':id')
+   @Get(':id')
   async getParcelRecord(@Param('id') id: string) {
     return this.parcelService.GetParcelRecord(id);
+  }
+
+  @Get('/title/:id')
+  async GenerateTitle(@Param('id') id: string) {
+    return this.parcelService.GenerateTitlte(id);
   }
 }
