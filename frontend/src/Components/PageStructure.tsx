@@ -68,6 +68,7 @@ export default function PageStructure({
           icon: ScrollText,
         },
         { id: "ussd" as Page, label: "USSD Simulator", icon: Smartphone },
+        { id: "AdminUsers" as Page, label: "Admin Users", icon: UserRound },
       ],
     },
     {
@@ -167,6 +168,7 @@ export default function PageStructure({
     certificate: "Digital Title",
     audit: "Immutable Audit Trail",
     login: "Secure Authentication",
+    adminUsers: "Admin Users",
     transfer: "Tranfer Land parcel",
   };
 

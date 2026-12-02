@@ -571,10 +571,6 @@ export type FloatFieldUpdateOperationsInput = {
   divide?: number
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
 export type LandParcelsUpdateOneWithoutLandParcelsNestedInput = {
   create?: Prisma.XOR<Prisma.LandParcelsCreateWithoutLandParcelsInput, Prisma.LandParcelsUncheckedCreateWithoutLandParcelsInput>
   connectOrCreate?: Prisma.LandParcelsCreateOrConnectWithoutLandParcelsInput

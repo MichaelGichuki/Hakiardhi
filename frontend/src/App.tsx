@@ -14,6 +14,7 @@ import PageStructure from "./Components/PageStructure";
 import { Dashboard } from "./Pages/Dashboard";
 import ParcelTransfer from "./Pages/ParcelTransfer";
 import LandSearchReportPage from "./Pages/Report";
+import AdminUsersPage from "./Pages/AdminUsersPage";
 
 
 function App() {
@@ -81,6 +82,14 @@ function App() {
       element: (
         <PageStructure>
           <UssdPage />
+        </PageStructure>
+      ),
+    },
+    {
+      path: "/adminUsers",
+      element: (
+        <PageStructure>
+          <AdminUsersPage />
         </PageStructure>
       ),
     },

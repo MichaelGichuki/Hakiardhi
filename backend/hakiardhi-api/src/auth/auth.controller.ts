@@ -5,7 +5,9 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
   Post,
+  Query,
   Req,
   Res,
   UnauthorizedException,
@@ -13,7 +15,12 @@ import {
 } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from '../gaurds/jwt-auth.guard.js';
-import type { Signin, SignUp } from './auth.types.js';
+import type {
+  CreateUserDto,
+  ListUsersQuery,
+  Signin,
+  SignUp,
+} from './auth.types.js';
 import type { Request, Response } from 'express';
 
 export const COOKIE_NAME = 'refresh_token';
@@ -54,9 +61,9 @@ export class AuthController {
       maxAge: 7 * 24 * 60 * 60 * 1000,
       path: '/',
     });
-    result.refreshToken = "";
-    
-    return result
+    result.refreshToken = '';
+
+    return result;
   }
 
   @Post('refresh')
@@ -90,12 +97,11 @@ export class AuthController {
     // console.log("cookie:", resetCookie);
     // const refreshToken = req.cookies?.[COOKIE_NAME];
     // console.log("Refesh Token:", refreshToken);
-    
 
     if (!refreshToken) {
       throw new UnauthorizedException('Refresh token missing');
     }
-    
+
     return this.auth.currentProfile(refreshToken);
   }
 
@@ -125,6 +131,23 @@ export class AuthController {
     this.clearRefreshCookie(res);
 
     return { message: 'All sessions revoked' };
+  }
+
+  @Get('all-users')
+  @HttpCode(HttpStatus.OK)
+  async GetAllUsers(@Query() query: ListUsersQuery) {
+    return this.auth.findAll(query);
+  }
+
+  @Post('create-user')
+  async createUsers(@Body() dto: CreateUserDto) {
+    this.auth.create(dto);
+  }
+
+  @Get('toggle-active/:id')
+  @HttpCode(HttpStatus.OK)
+  async toggleActive(@Param('id') id: string) {
+    return this.auth.toggleActive(id);
   }
 
   private setRefreshCookie(res: Response, token: string) {

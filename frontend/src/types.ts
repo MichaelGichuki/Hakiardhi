@@ -15,5 +15,6 @@ export type Page =
   | "certificate"
   | "audit"
   | "login"
+  | "adminUsers"
   | "transfer";
 export type TransferStage = 0 | 1 | 2 | 3 | 4;

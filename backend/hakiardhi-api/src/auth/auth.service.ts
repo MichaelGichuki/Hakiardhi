@@ -1,11 +1,12 @@
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { Signin, SigninResponse, SignUp, User } from './auth.types.js';
+import { CreateUserDto, ListUsersQuery, Role, Signin, SigninResponse, SignUp, User, USER_SAFE_SELECT } from './auth.types.js';
 import bcrypt from 'bcryptjs';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { randomBytes } from 'crypto';
 import { ConfigService } from '@nestjs/config';
+import { Prisma } from '../prisma/generated/client.js';
 
 const SESSION_DURATION = 7 * 24 * 60 * 60 * 1000;
 @Injectable()
@@ -270,6 +271,90 @@ export class AuthService {
     }
 
     return session.userId;
-}
+  }
+
+  async findAll(query: ListUsersQuery = {}) {
+    const where: Prisma.UserWhereInput = {};
+
+    if (query.role && query.role !== 'ALL') {
+      where.role = query.role as Role;
+    }
+
+    const trimmedSearch = query.search?.trim();
+    if (trimmedSearch) {
+      where.OR = [
+        { name: { contains: trimmedSearch, mode: 'insensitive' } },
+        { email: { contains: trimmedSearch, mode: 'insensitive' } },
+      ];
+    }
+
+    return this.prisma.user.findMany({
+      where,
+      select: USER_SAFE_SELECT,
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async create(dto: CreateUserDto) {
+    const normalizedEmail = dto.email.trim().toLowerCase();
+    const trimmedName = dto.name.trim();
+
+    try {
+      const defaultPassword = '1234'; // Replace with your desired default password
+      return await this.prisma.user.create({
+        data: {
+          name: trimmedName,
+          email: normalizedEmail,
+          role: dto.role,
+          password: await this.hashPassword(defaultPassword), // Hash the default password
+          // active: true,
+        },
+        select: USER_SAFE_SELECT,
+      });
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new ConflictException(`A user with email ${normalizedEmail} already exists.`);
+      }
+      throw err;
+    }
+  }
+
+  async updateRole(id: string, role: Role) {
+    try {
+      return await this.prisma.user.update({
+        where: { id },
+        data: { role },
+        select: USER_SAFE_SELECT,
+      });
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2025'
+      ) {
+        throw new NotFoundException(`User ${id} not found.`);
+      }
+      throw err;
+    }
+  }
+
+  async toggleActive(id: string) {
+    const existing = await this.prisma.user.findUnique({
+      where: { id },
+      select: { id: true, active: true },
+    });
+
+    if (!existing) {
+      throw new NotFoundException(`User ${id} not found.`);
+    }
+
+    return this.prisma.user.update({
+      where: { id },
+      data: { active: !existing.active },
+      select: USER_SAFE_SELECT,
+    });
+  }
 
 }
