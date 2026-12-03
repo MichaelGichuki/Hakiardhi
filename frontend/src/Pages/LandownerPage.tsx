@@ -107,7 +107,11 @@ export function LandownerPage() {
                   <small>{item.county} · {item.size} Ha</small>
                 </div>
                 <Badge tone="green">Verified</Badge>
-                <button className="btn" onClick={() => navigate(`/certificate/${item.parcelNumber}`)}>
+                <button className="btn" onClick={() => navigate(`/certificate`,{
+                  state: {
+                    parcelNumber: item.parcelNumber
+                  }
+                })}>
                   View title
                 </button>
               </div>

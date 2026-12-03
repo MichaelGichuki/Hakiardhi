@@ -7,6 +7,7 @@ import type { ParcelDetailsDto, parcelDto } from "../types/parcels.type";
 import { parcelRecords } from "../service/parcels";
 import { useDebounce } from "../app/hooks";
 import type { AxiosError } from "axios";
+import { useLocation } from "react-router";
 
 export function CertificatePage() {
   const [copied, setCopied] = useState(false);
@@ -17,6 +18,10 @@ export function CertificatePage() {
   const [parcel, setParcel] = useState<ParcelDetailsDto | undefined>();
   const [list, setList] = useState<parcelDto[]>([]);
   const debouncedSearch = useDebounce(searchQuery, 100);
+  const location = useLocation();
+  const { parcelNumber } = location.state || {};
+ 
+
 
   const handlerSearch = async (search: string) => {
     try {
@@ -27,6 +32,9 @@ export function CertificatePage() {
 
   const getParcel = async (id: string) => {
     try {
+      setError(undefined);
+      setIsSearching(true);
+      setParcel(undefined);
       const res = await parcelRecords.getParcelTitle(id);
       setParcel(res.data);
     } catch (e) {
@@ -37,7 +45,16 @@ export function CertificatePage() {
         setError((p.response?.data as { message?: string } | undefined)?.message);
       }
     }
+    finally {
+      setIsSearching(false);
+    }
   };
+
+  useEffect(() => {
+    if(parcelNumber){
+      setSearchQuery(parcelNumber)
+    }
+  }, []);
 
   useEffect(() => {
     if (!debouncedSearch.trim()) return;

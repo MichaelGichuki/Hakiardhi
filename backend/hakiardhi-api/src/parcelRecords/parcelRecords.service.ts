@@ -116,6 +116,7 @@ export class ParcelRecordsService {
 
   async GenerateTitlte(id: string) {
     const isTamper = await this.IsTampered(id);
+    console.log('Tamper check result:', isTamper.mismatchedFields);
     if (isTamper.isTampered) {
       throw new BadRequestException('Record is tampered, cannot generate title');
     }
@@ -181,7 +182,7 @@ export class ParcelRecordsService {
         a?.ownershipRecords?.landParcel.tenure === 'Leasehold'
           ? 'Leasehold'
           : 'Freehold',
-      titleVersion: a?.ownershipRecords?.titleNumber ?? '',
+      titleVersion: String(a?.ownershipRecords?.titleVersionNumber ?? ''),
       ledgerConfirmed: true,
       ownerId: a.ownershipRecords?.landOwnerId ?? '',
       ownerReg: a.ownershipRecords?.landOwner.registration ?? '',
@@ -501,6 +502,9 @@ export class ParcelRecordsService {
   async IsTampered(id: string): Promise<ValidateTamperDetails> {
     const dbRecord = await this.GetParcelRecord(id);
     const blockchainRecord = await this.fabric.getTitleDetails(id);
+    console.log('Blockchain Record:', blockchainRecord);
+    console.log('Blockchain version:', blockchainRecord.version);
+    console.log('DB version:', dbRecord.titleVersion);
 
     const anchorRecord = {
       anchoredSha256: blockchainRecord.recordHash ?? '',
