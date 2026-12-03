@@ -62,10 +62,10 @@ export class AuthService {
   async signin(data: Signin, metadata: { ip?: string; userAgent?: string }) : Promise<SigninResponse>{
 
      const user = await this.prisma.user.findFirst({
-      where: {email: data.email}
+      where: {email: data.email},
      })
 
-     if (user == null){
+     if (user == null || user.active == false){
       throw new UnauthorizedException();
      }
      const isAuth = this.verifyPassword(data.password, user?.password ?? "");

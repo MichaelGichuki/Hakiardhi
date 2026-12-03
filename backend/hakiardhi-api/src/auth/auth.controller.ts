@@ -6,7 +6,9 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
+  Put,
   Query,
   Req,
   Res,
@@ -144,8 +146,7 @@ export class AuthController {
     this.auth.create(dto);
   }
 
-  @Get('toggle-active/:id')
-  @HttpCode(HttpStatus.OK)
+  @Put(':id/toggle-active')
   async toggleActive(@Param('id') id: string) {
     return this.auth.toggleActive(id);
   }

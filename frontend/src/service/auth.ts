@@ -13,7 +13,7 @@ export const authApi = {
   
   getProfile: () => api.get<User>("/auth/profile"),
 
-  toggleActive: (userId: string) => api.post(`/auth/toggle-active/${userId}`),
+  toggleActive: (userId: string) => api.put(`/auth/${userId}/toggle-active`),
 
   getAllUsers: (query: { search?: string; role?: string }) => api.get<SystemUser[]>("/auth/all-users", { params: query }),
 

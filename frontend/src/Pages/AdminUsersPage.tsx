@@ -57,7 +57,8 @@ export const AdminUsersPage: React.FC = () => {
   const toggleActive = async (userId: string) => {
     try {
       const response = await authApi.toggleActive(userId);
-      setUsers(response.data);
+      // setUsers(response.data);
+      fetchUsers({});
     } catch (e) {
       console.log(e);
     }
