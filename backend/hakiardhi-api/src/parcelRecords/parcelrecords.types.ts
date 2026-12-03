@@ -150,3 +150,23 @@ export interface ValidateTamperDetails {
     txId: string;
   };
 }
+
+export type TransferWorkflowStage =
+  | 'INITIATED'
+  | 'LANDOWNER_CONFIRMED'
+  | 'DOCUMENTS_VERIFIED'
+  | 'DOCUMENTS_REJECTED'
+  | 'APPROVED'
+  | 'REGISTRAR_REJECTED'
+  | 'LANDOWNER_REJECTED';
+
+export interface IncomingTransferPayload {
+  requestId: string;
+  requestCode: string;
+  transferId: string;
+  parcelNumber: string;
+  ProposedBy: string;
+  transactionType: string;
+  applicationDate: string;
+  workflowStatus: TransferWorkflowStage;
+}

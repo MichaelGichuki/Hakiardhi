@@ -6,10 +6,11 @@ import { Stat } from "../Components/Stat";
 import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
 import { useEffect, useState } from "react";
-import type { LandlorAprovalDto, LandOwnerDash } from "../types/parcels.type";
+import type { IncomingTransferPayload, LandlorAprovalDto, LandOwnerDash } from "../types/parcels.type";
 import { commandService } from "../service/commonService";
 import { parcelRecords } from "../service/parcels";
 import { formatDate } from "../app/utils";
+import { IncomingTransferCard } from "../Components/IncomingTransferCard";
 
 export function LandownerPage() {
 
@@ -18,6 +19,7 @@ export function LandownerPage() {
     "approved" | "rejected" | null
   >(null); 
   const [loading, setLoading] = useState<boolean>(false);
+  const [request, setRequest] = useState<IncomingTransferPayload[]>([]);
   const [loadingRject, setloadingRject] = useState<boolean>(false);
   const user = useSelector((state: any) => state.auth.user)
   const [details, setDetails] = useState<LandOwnerDash>({
@@ -37,6 +39,15 @@ export function LandownerPage() {
     }
   }
 
+    const handlerFetchRequests = async () => {
+    try {
+      const res = await commandService.landownerRequests();
+      setRequest(res.data);
+    } catch {
+      
+    }
+  }
+
   const handleApproval = async (data: LandlorAprovalDto) => {
     try {
       if(data.rejected){
@@ -50,8 +61,7 @@ export function LandownerPage() {
       } else{
         setDecision("approved")
       }
-      
-      // await handlerFetch();
+
     } catch (e) {
       console.log(e);
     } finally{
@@ -65,6 +75,7 @@ export function LandownerPage() {
 
   useEffect(() => {
     handlerFetch();
+    handlerFetchRequests();
   }, [])
 
   return (
@@ -128,7 +139,7 @@ export function LandownerPage() {
           </button>
         </div> */}
       </Card>
-        {details.request.map((value) => (
+        {/* {details.request.map((value) => (
           <Card className="section-gap request-card">
             <div className="card-heading">
               <h3>Incoming transfer request</h3>
@@ -209,6 +220,10 @@ export function LandownerPage() {
               </div>
             )}
           </Card>
+        ))} */}
+
+        {request.map((value) => (
+          <IncomingTransferCard value={value} />
         ))}
     </>
   );

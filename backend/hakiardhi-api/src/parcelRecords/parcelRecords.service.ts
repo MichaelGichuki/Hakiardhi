@@ -7,11 +7,12 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   CreateParcelDto,
+  IncomingTransferPayload,
   InitiatedTransferResult,
-  LandlorAprovalDto,
   ParcelDetailsDto,
   parcelDto,
   TamperFieldDiff,
+  TransferWorkflowStage,
   ValidateTamper,
   ValidateTamperDetails,
 } from './parcelrecords.types.js';
@@ -322,7 +323,7 @@ export class ParcelRecordsService {
               cost: 1500,
               createdAt: new Date(),
               refrerence: transRef,
-              stage: 'LandOwnerApproval',
+              stage: 'INITIATED',
               transactionType: data.transferType,
               updateAt: new Date(),
               buyerId: buyerLandOwnerId,
@@ -573,6 +574,7 @@ export class ParcelRecordsService {
   }
 
   async LandownerApproveTransfer(data: any) {
+    console.log('Landowner approval data:', data);
     try {
       const result = await this.prisma.$transaction(
         async (tx) => {
@@ -590,7 +592,7 @@ export class ParcelRecordsService {
                 id: data.data.transferId,
               },
               data: {
-                stage: 'Rejected By Landowner',
+                stage: 'LANDOWNER_REJECTED',
               },
             });
             return 'Rejected';
@@ -601,7 +603,7 @@ export class ParcelRecordsService {
               id: data.data.transferId,
             },
             data: {
-              stage: 'Pending Approval By verification Officer',
+              stage: 'LANDOWNER_CONFIRMED',
             },
           });
           // Add verification request
@@ -669,7 +671,7 @@ export class ParcelRecordsService {
                 id: data.data.transferId,
               },
               data: {
-                stage: 'Rejected By Verification Officer',
+                stage: 'DOCUMENTS_REJECTED',
               },
             });
             return 'Rejected';
@@ -680,7 +682,7 @@ export class ParcelRecordsService {
               id: data.data.transferId,
             },
             data: {
-              stage: 'Pending Approval By Registar',
+              stage: 'DOCUMENTS_VERIFIED',
             },
           });
           // Add Registrar request
@@ -1163,7 +1165,7 @@ export class ParcelRecordsService {
                 id: data.data.transferId,
               },
               data: {
-                stage: 'Rejected By Registar',
+                stage: 'REGISTRAR_REJECTED',
               },
             });
             return 'Rejected';
@@ -1174,7 +1176,7 @@ export class ParcelRecordsService {
               id: data.data.transferId,
             },
             data: {
-              stage: 'Approved & Complete',
+              stage: 'APPROVED',
             },
             select: {
               landparcel: {
@@ -1308,6 +1310,53 @@ export class ParcelRecordsService {
       console.log(e);
       throw new BadRequestException('Transfer not completed');
     }
+  }
+
+  async getIncomingTransfer(refreshToken: string): Promise<IncomingTransferPayload[]> {
+    const userId = await this.GetUserId(refreshToken);
+
+    const transfer = await this.prisma.requestLogs.findMany({
+      where: {
+        userId: userId,
+        status: null, // Only pending requests
+      },
+      select: {
+        id: true,
+        createdAt: true,
+        transactionId: true,
+        requestId: true,
+        transaction:{
+          select: {
+        id: true,
+        transactionType: true,
+        stage: true,
+        createdAt: true,
+        landparcel: {
+          select: {
+            parcelNumber: true,
+          },
+        },
+        buyer: {
+          select: {
+            name: true,
+          },
+        },
+      }
+        }
+      },
+    });
+
+
+    return transfer.map<IncomingTransferPayload>((value) => ({
+      requestId: value.id,
+      requestCode: value.requestId,
+      transferId: value.transactionId,
+      parcelNumber: value.transaction.landparcel?.parcelNumber ?? '',
+      ProposedBy: value.transaction.buyer?.name ?? '',
+      transactionType: value.transaction.transactionType ?? 'Sale / Title Transfer',
+      applicationDate: value.createdAt.toISOString(),
+      workflowStatus: value.transaction.stage as TransferWorkflowStage,
+    }))
   }
 
   sha256(value: string): string {

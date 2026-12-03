@@ -1613,3 +1613,67 @@ td {
     width: 100%;
   }
 }
+
+.transfer-stages {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+@media (max-width: 700px) {
+  .transfer-stages {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.stage-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #e5e7eb;
+  font-size: 0.8rem;
+  opacity: 0.65;
+}
+
+.stage-step.done {
+  opacity: 1;
+  border-color: rgba(21, 128, 61, 0.35);
+  background-color: rgba(21, 128, 61, 0.06);
+}
+
+.stage-step.current {
+  font-weight: 600;
+  border-color: #15803d;
+}
+
+.stage-step.rejected {
+  opacity: 1;
+  border-color: rgba(185, 28, 28, 0.4);
+  background-color: rgba(185, 28, 28, 0.06);
+}
+
+.stage-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background-color: #e5e7eb;
+  flex-shrink: 0;
+}
+
+.stage-step.done .stage-dot {
+  background-color: #15803d;
+  color: #ffffff;
+}
+
+.stage-step.rejected .stage-dot {
+  background-color: #b91c1c;
+  color: #ffffff;
+}

@@ -1,6 +1,6 @@
 import api from "../api/axios";
 import type { CommandCenter } from "../types/commandService.types";
-import type { AuditDash, LandOwnerDash, TransactionHistory } from "../types/parcels.type";
+import type { AuditDash, IncomingTransferPayload, LandOwnerDash, TransactionHistory } from "../types/parcels.type";
 
 export const commandService = {
     dashdetails: () => api.get<CommandCenter>('/commandCenter'),
@@ -10,5 +10,6 @@ export const commandService = {
         params: {
             search
         }
-    })
+    }),
+    landownerRequests: () => api.get<IncomingTransferPayload[]>('/parcelRecords/landowner-requests'),
 }

@@ -141,8 +141,13 @@ export class ParcelRecordsController {
   async TransferReport(@Param('id') id: string) {
     return this.parcelService.TrasferHistory(id);
   }
+  
+  @Get('/landowner-requests')
+  async LandownerRequests(@Cookies(COOKIE_NAME) cookie: string) {
+    return this.parcelService.getIncomingTransfer(cookie);
+  }
 
-   @Get(':id')
+  @Get(':id')
   async getParcelRecord(@Param('id') id: string) {
     return this.parcelService.GetParcelRecord(id);
   }
@@ -151,4 +156,6 @@ export class ParcelRecordsController {
   async GenerateTitle(@Param('id') id: string) {
     return this.parcelService.GenerateTitlte(id);
   }
+
+
 }
