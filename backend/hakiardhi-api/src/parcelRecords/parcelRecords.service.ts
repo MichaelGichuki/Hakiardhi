@@ -188,7 +188,7 @@ export class ParcelRecordsService {
       ownerPhone: a.ownershipRecords?.landOwner.phoneNumber ?? '',
       registrationArea: a.ownershipRecords?.registeredAt ?? '',
       sha256: a.ownershipRecords?.sha256 ?? '',
-      status: 'Acive',
+      status: 'Active',
       createdAt: a.ownershipRecords?.createdAt ?? new Date(),
       updateAt: a.ownershipRecords?.updateAt ?? new Date(),
     };
@@ -805,7 +805,7 @@ export class ParcelRecordsService {
       ownerPhone: a.ownershipRecords?.landOwner.phoneNumber ?? '',
       registrationArea: a.ownershipRecords?.registeredAt ?? '',
       sha256: a.ownershipRecords?.sha256 ?? '',
-      status: 'Acive',
+      status: 'Active',
       createdAt: a.ownershipRecords?.createdAt ?? new Date(),
       updateAt: a.ownershipRecords?.updateAt ?? new Date(),
     }));
